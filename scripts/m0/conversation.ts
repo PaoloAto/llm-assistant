@@ -10,7 +10,8 @@ const link = z.strictObject({
 type Link = z.infer<typeof link>
 type State = 'new' | 'opening' | 'idle' | 'reading' | 'busy' | 'disconnected' | 'closed'
 type Terminal = 'completed' | 'failed' | 'interrupted' | 'disconnected'
-type Reason = 'timeout' | 'invalid_event' | 'request_failed' | 'provider_failed' | 'overflow' | 'connection_lost' | 'shutdown'
+type Reason = 'timeout' | 'invalid_event' | 'request_failed' | 'provider_failed' | 'conflicting_terminal'
+  | 'overflow' | 'connection_lost' | 'shutdown'
 export type Turn = {
   localId: string
   conversationId: string
@@ -37,7 +38,7 @@ export type ConversationEvent = Link & Change & {
 function pending(turn: Turn) {
   return {
     turn, done: Promise.withResolvers<Turn>(), early: [] as Signal[], bytes: 0,
-    reconciling: true, interruptSent: false, timer: undefined as NodeJS.Timeout | undefined,
+    failureIndicated: false, reconciling: true, interruptSent: false, timer: undefined as NodeJS.Timeout | undefined,
     otherItems: new Set<string>(),
   }
 }
@@ -220,6 +221,9 @@ export class Conversation {
       const s = decode(event, this.#link!.threadId, a.turn.providerId)
       if (!s) return
       if (!a.turn.providerId) {
+        // Earlier local and resumed turns are terminal. Keep the independent
+        // start-response reuse check even when all their late events are ignored.
+        if (this.#turns.some(t => t.providerId === s.turnId)) return
         a.bytes += Buffer.byteLength(JSON.stringify(s))
         if (a.early.length >= 64 || a.bytes > 262144) return this.#disconnect('overflow')
         a.early.push(s)
@@ -236,6 +240,8 @@ export class Conversation {
           this.#item(a, item, true)
         }
         if (s.status === 'completed') {
+          // Preserve terminal items but never certify contradictory success.
+          if (a.failureIndicated) return this.#disconnect('conflicting_terminal')
           for (const m of a.turn.messages) if (!m.complete) this.#complete(a, m)
         }
         this.#finish(a, s.status, s.status === 'failed' ? 'provider_failed' : undefined)
@@ -253,7 +259,9 @@ export class Conversation {
       case 'unsupported': return this.#emit({ type: 'unsupported' }, a.turn)
       case 'denied': return this.#emit({ type: 'approval.denied', itemId: s.itemId }, a.turn)
       case 'error':
-        if (!s.retrying) this.#finish(a, 'failed', 'provider_failed')
+        // Only turn/completed carries the final status and terminal items.
+        // Neither duplicate errors nor retry notices reset the deadline.
+        if (!s.retrying) a.failureIndicated = true
         return
       default: s satisfies never
     }

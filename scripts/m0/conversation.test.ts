@@ -43,6 +43,9 @@ class Fake extends SyntheticTransport {
   item(item: object, complete = true) {
     this.notify(complete ? 'item/completed' : 'item/started', { turnId: 't', item })
   }
+  error(willRetry = false, turnId = 't') {
+    this.notify('error', { turnId, error: { message: 'PRIVATE' }, willRetry })
+  }
   end(status = 'completed', id = 't', items: object[] = []) {
     this.notify('turn/completed', { turn: turn(id, status, items) })
   }
@@ -217,11 +220,17 @@ test('failure after partial stream retains partial message and strips provider e
   assert.equal((await result).messages[0]?.text, 'partial')
   assert.doesNotMatch(JSON.stringify(events), /PRIVATE/)
 })
-test('provider retry notice does not issue a client retry', async t => {
-  const { fake, result } = await running(t)
-  for (const willRetry of [true,false]) fake.notify('error', { turnId: 't', error: { message: 'PRIVATE' }, willRetry })
-  fake.end()
+test('H1-01 retry followed by non-retrying error and success fails closed without retry', async t => {
+  const { engine, fake, result, events } = await running(t)
+  fake.error(true)
+  fake.error()
+  fake.error(true)
+  fake.end('completed', 't', [message('answer', 'terminal evidence')])
   assert.equal((await result).status, 'failed')
+  assert.equal((await result).reason, 'conflicting_terminal')
+  assert.equal((await result).messages[0]?.text, 'terminal evidence')
+  assert.equal(engine.snapshot.state, 'disconnected')
+  assert.equal(events.filter(e => e.type === 'turn.ended').length, 1)
   assert.equal(fake.calls.filter(m => m === 'turn/start').length, 1)
 })
 for (const [method, params] of [
@@ -427,4 +436,175 @@ test('observers cannot mutate state and asynchronous errors stay isolated', asyn
   snapshot.turns[0]!.messages[0]!.text = 'mutation'
   fake.end()
   assert.equal((await result).messages[0]?.text, 'original')
+})
+
+test('H1-01 an error alone keeps the turn active until shutdown', async t => {
+  const { engine, fake, events, result } = await running(t)
+  fake.error()
+  fake.end('failed', 'unrelated')
+  assert.equal(engine.snapshot.state, 'busy')
+  assert.equal(engine.snapshot.turns[0]?.providerId, 't')
+  assert.ok(!events.some(e => e.type === 'turn.ended'))
+  assert.throws(() => engine.save())
+  await engine.close()
+  assert.equal((await result).reason, 'shutdown')
+  assert.equal(events.filter(e => e.type === 'turn.ended').length, 1)
+})
+
+test('H1-01 no second start until matching failure, then allow an intentional follow-up', async t => {
+  const { engine, fake, result } = await running(t)
+  fake.error()
+  await assert.rejects(engine.send('too early'), /Invalid conversation state/)
+  assert.equal(fake.calls.filter(m => m === 'turn/start').length, 1)
+  fake.end('failed')
+  assert.equal((await result).reason, 'provider_failed')
+  assert.equal(engine.snapshot.state, 'idle')
+  fake.commands.set('turn/start', () => ({ turn: turn('next') }))
+  const next = engine.send('intentional')
+  fake.end('completed', 'next')
+  assert.equal((await next).status, 'completed')
+})
+
+test('H1-01 duplicate errors retain partial and terminal-only items and finish once', async t => {
+  const { fake, events, result } = await running(t)
+  fake.delta('partial')
+  fake.error()
+  fake.error()
+  fake.end('failed', 't', [message('b', 'terminal only')])
+  fake.end('completed')
+  fake.error()
+  const final = await result
+  assert.equal(final.status, 'failed')
+  assert.deepEqual(final.messages.map(m => [m.text, m.complete]), [
+    ['partial', false], ['terminal only', true],
+  ])
+  assert.deepEqual(events.slice(-2).map(e => e.type), ['message.completed','turn.ended'])
+  assert.equal(events.filter(e => e.type === 'turn.ended').length, 1)
+  assert.doesNotMatch(JSON.stringify({ events, final }), /PRIVATE/)
+})
+
+test('H1-01 early error permits authoritative item reconciliation before finalization', async t => {
+  const { fake, engine } = setup(t)
+  await engine.create()
+  const result = engine.send('input')
+  fake.delta('fragment')
+  fake.error()
+  fake.end('failed', 't', [message('a', 'complete item')])
+  assert.equal((await result).messages[0]?.text, 'complete item')
+  assert.equal((await result).status, 'failed')
+})
+
+test('H1-01 error then connection loss never releases an idle turn', async t => {
+  const { fake, engine, events, result } = await running(t)
+  fake.delta('partial')
+  fake.error()
+  fake.onFailure?.(new RpcError('PROCESS_EXITED'))
+  assert.equal((await result).status, 'disconnected')
+  assert.equal((await result).reason, 'connection_lost')
+  assert.equal((await result).messages[0]?.text, 'partial')
+  assert.equal(engine.snapshot.state, 'disconnected')
+  assert.equal(events.filter(e => e.type === 'turn.ended').length, 1)
+})
+
+test('H1-01 repeated errors cannot extend the original turn deadline', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { engine, fake, started, events } = setup(t, 100)
+  await engine.create()
+  const result = engine.send('input')
+  await started
+  fake.error()
+  t.mock.timers.tick(99)
+  fake.error()
+  assert.equal(engine.snapshot.state, 'busy')
+  t.mock.timers.tick(1)
+  fake.end()
+  assert.equal((await result).reason, 'timeout')
+  assert.equal(engine.snapshot.state, 'disconnected')
+  assert.equal(events.filter(e => e.type === 'turn.ended').length, 1)
+})
+
+test('H1-01 provider retry can succeed without another client request', async t => {
+  const { fake, engine, result } = await running(t)
+  fake.error(true)
+  assert.equal(engine.snapshot.state, 'busy')
+  fake.delta('recovered')
+  fake.end()
+  assert.equal((await result).status, 'completed')
+  assert.equal((await result).messages[0]?.text, 'recovered')
+  assert.equal(fake.calls.filter(m => m === 'turn/start').length, 1)
+})
+
+test('H1-01 cancellation during unresolved failure awaits interruption with optional error', async t => {
+  const { engine, fake, result, events } = await running(t)
+  fake.error()
+  assert.equal(engine.cancel(), true)
+  assert.equal(engine.cancel(), false)
+  assert.equal(engine.snapshot.state, 'busy')
+  fake.notify('turn/completed', { turn: { ...turn('t', 'interrupted'), error: { message: 'PRIVATE' } } })
+  assert.equal((await result).status, 'interrupted')
+  assert.equal((await result).cancelRequested, true)
+  assert.equal(fake.calls.filter(m => m === 'turn/interrupt').length, 1)
+  assert.doesNotMatch(JSON.stringify(events), /PRIVATE/)
+})
+
+for (const previous of ['completed','interrupted','failed']) {
+  test('H1-02 stale flood after ' + previous + ' preserves exactly 64 current early events', async t => {
+    const { engine, fake, result } = await running(t)
+    fake.end(previous)
+    await result
+    const reply = Promise.withResolvers<unknown>()
+    fake.commands.set('turn/start', () => reply.promise)
+    const next = engine.send('new')
+    for (let i = 0; i < 63; i++) {
+      fake.delta('stale')
+      fake.end('failed')
+      fake.error()
+      fake.notify('item/completed', { turnId: 't', item: {} })
+      fake.notify('turn/completed', { turn: { id: 't' } })
+      fake.delta('other thread', 'a', 'new', 'other')
+      fake.delta('x', 'a', 'new')
+    }
+    fake.end('completed', 'new')
+    reply.resolve({ turn: turn('new') })
+    const final = await next
+    assert.equal(final.status, 'completed')
+    assert.equal(final.messages[0]?.text, 'x'.repeat(63))
+    assert.equal(engine.snapshot.state, 'idle')
+  })
+}
+
+test('H1-02 restored prior IDs consume no early byte capacity', async t => {
+  const original = setup(t)
+  await original.engine.create()
+  const saved = original.engine.save()
+  await original.engine.close()
+  const { engine, fake } = setup(t)
+  fake.commands.set('thread/resume', () => thread('thread', [turn('old','completed')]))
+  await engine.resume(saved)
+  const result = engine.send('new')
+  for (let i = 0; i < 5; i++) fake.delta('x'.repeat(65536), 'a', 'old')
+  fake.delta('current')
+  fake.end()
+  assert.equal((await result).status, 'completed')
+  assert.equal((await result).messages[0]?.text, 'current')
+})
+
+test('H1-02 unknown IDs still exhaust capacity after stale filtering', async t => {
+  const { engine, fake, result } = await running(t)
+  fake.end()
+  await result
+  const next = engine.send('new')
+  for (let i = 0; i < 65; i++) fake.delta('x', 'a', 'unresolved')
+  assert.equal((await next).reason, 'overflow')
+  assert.equal(engine.snapshot.state, 'disconnected')
+})
+
+test('H1-02 stale flood cannot mask an illegally reused start ID', async t => {
+  const { engine, fake, result } = await running(t)
+  fake.end()
+  await result
+  const next = engine.send('new')
+  for (let i = 0; i < 65; i++) fake.end()
+  assert.equal((await next).reason, 'invalid_event')
+  assert.equal(engine.snapshot.state, 'disconnected')
 })

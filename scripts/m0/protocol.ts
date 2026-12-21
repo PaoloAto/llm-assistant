@@ -35,7 +35,7 @@ const item = base.passthrough().transform((value, ctx) => {
 const turn = z.object({
   id: identifier, status, itemsView: z.enum(['full','summary','notLoaded']), items: z.array(item).max(128),
   error: z.object({ message: z.string() }).nullable(),
-}).refine(t => t.status === 'failed' || t.error === null)
+}).refine(t => t.status === 'failed' || t.status === 'interrupted' || t.error === null)
 const threadResponse = z.object({
   thread: z.object({
     id: identifier, ephemeral: z.literal(false),
