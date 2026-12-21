@@ -10,7 +10,8 @@
     "probe:doctor": "node scripts/m0/probe.ts doctor",
     "probe:account": "node scripts/m0/probe.ts account",
     "probe:models": "node scripts/m0/probe.ts models",
-    "probe:usage": "node scripts/m0/probe.ts usage"
+    "probe:usage": "node scripts/m0/probe.ts usage",
+    "probe:routing": "node scripts/m0/probe.ts routing"
   },
   "dependencies": { "zod": "^4.1.0" },
   "devDependencies": { "@types/node": "^24.0.0", "typescript": "~5.9.3" }

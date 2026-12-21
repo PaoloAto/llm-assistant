@@ -1,6 +1,6 @@
 # JARVIS roadmap
 
-Only M0 is in progress. Each subsequent milestone is planned and needs separate authorization. Acceptance depends on independently verified behavior.
+Only M0 is in progress. M0.1 and M0.2 are accepted within scope. [M0.2A](milestones/M0.2A.md) is under review. M0.3 requires confirmed routing, acceptable billing and separate authorization. Later milestones remain planned. Acceptance depends on independently verified behavior.
 
 ## V0.1 · Functional Codex web application
 

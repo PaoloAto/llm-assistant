@@ -5,6 +5,7 @@ import { delimiter, isAbsolute, join } from 'node:path'
 import { z } from 'zod'
 import { Rpc, RpcError, validate } from './rpc.ts'
 import { authentication, models, usage } from './diagnostics.ts'
+import { routing } from './routing.ts'
 
 const windows = process.platform === 'win32'
 const dirs = (process.env.PATH ?? '').split(delimiter).filter(isAbsolute)
@@ -20,7 +21,7 @@ let active: Rpc | undefined
 
 async function main() {
   const command = process.argv[2] ?? 'doctor'
-  if (process.argv.length > 3 || !['doctor','account','models','usage'].includes(command)) {
+  if (process.argv.length > 3 || !['doctor','account','models','usage','routing'].includes(command)) {
     stage = 'unsupported diagnostic'
     throw Error()
   }
@@ -53,6 +54,8 @@ async function main() {
       validate(z.object({ config: z.object({ model_provider: z.string().nullable() }) }),
         await client.call('config/read', { includeLayers: false }))
       console.log('configuration readable')
+    } else if (command === 'routing') {
+      console.log(JSON.stringify(await routing(client, cwd, process.cwd(), Object.keys(process.env)), null, 2))
     } else {
       const run = { account: authentication, models, usage }[command]
       if (!run) throw Error()

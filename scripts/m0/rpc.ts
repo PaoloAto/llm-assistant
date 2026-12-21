@@ -38,6 +38,10 @@ export function validate<T>(schema: z.ZodType<T>, value: unknown): T {
   return parsed.data
 }
 
+export function filteredVariable(key: string) {
+  return /^(OPENAI_|CODEX_API_KEY|CODEX_ACCESS_TOKEN|AZURE_OPENAI_)/i.test(key)
+}
+
 export class Rpc {
   readonly child: ChildProcessWithoutNullStreams
   readonly pending = new Map<number, PromiseWithResolvers<unknown>>()
@@ -52,7 +56,7 @@ export class Rpc {
   constructor(file: string, args: string[], cwd: string) {
     const env = { ...process.env }
     for (const key of Object.keys(env)) {
-      if (/^(OPENAI_|CODEX_API_KEY|CODEX_ACCESS_TOKEN|AZURE_OPENAI_)/i.test(key)) delete env[key]
+      if (filteredVariable(key)) delete env[key]
     }
     try {
       this.child = spawn(file, args, { cwd, env, windowsHide: true })
