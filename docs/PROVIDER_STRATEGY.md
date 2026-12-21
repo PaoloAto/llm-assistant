@@ -16,9 +16,13 @@ The [authentication guide](https://developers.openai.com/codex/auth/) distinguis
 
 [Codex pricing](https://developers.openai.com/codex/pricing/) describes included allowances, purchased credits and usage-based arrangements. Workspace members can share a credit pool. [Flexible pricing guidance](https://help.openai.com/en/articles/11487671-flexible-pricing-for-the-enterprise-edu-and-business-plans) explains the difference between member limits and workspace billing. Alerts alone do not cap spending.
 
+## Selection and effective routing
+
+Account and routing probes use the same layer-aware classifier. STANDARD_OPENAI identifies the selected built-in provider. An official ChatGPT service hostname with unknown origin can be an effective default. It cannot verify the upstream, establish entitlement or clear an execution gate. Check overrideDetected, policy restrictions, filtering and origins separately. A custom definition under the built-in name needs review. The [offline conversation engine](milestones/M0.3A.md) uses synthetic transports only. No decision here authorizes a native turn.
+
 ## Private verification before any live test
 
 1. In the ordinary Codex client check the signed-in workspace, provider, selected profile and any launch overrides. Use the CLI status view where available. From the same shell and checkout run `pnpm probe:routing`. Compare categories and the filter report privately. Resolve differences with the environment owner. A matching category alone does not establish endpoint equality.
 2. Have the owner of any intermediary confirm its operator, intended upstream, authentication and billing arrangement. Ask whether the ordinary client and the filtered App Server use the same authorized route. Do not share URLs, headers, config files or credentials. If this cannot be established, keep execution blocked.
 3. Open the [Codex usage dashboard](https://chatgpt.com/codex/settings/usage) in the same workspace. Check remaining allowance, reset, seat and intended model or speed tier. For Business, a workspace owner can review Workspace settings → Billing. For managed Enterprise or Edu plans check Admin Console → Billing → Plan and Usage limits where available. Confirm whether shared credits, additional usage, automatic recharge or contracted overages could apply. View only.
-4. Obtain an explicit owner decision on an isolated single-prompt test with a specified model, output bound, no tools, no project data and no unapproved costs. If only included usage is authorized, unresolved charge exposure blocks that test. M0.2A grants no execution authority.
+4. Obtain an explicit owner decision on an isolated single-prompt test with a specified model, output bound, no tools, no project data and no unapproved costs. If only included usage is authorized, unresolved charge exposure blocks that test. M0.3B needs a separate review and explicit live authorization.

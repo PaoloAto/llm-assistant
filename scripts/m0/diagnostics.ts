@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { RpcError, validate, type Rpc } from './rpc.ts'
 
+import { configuration, describe, requirementsSchema } from './provider.ts'
+
 type Client = Pick<Rpc, 'call'>
 const key = z.string().min(1)
 const accountSchema = z.object({
@@ -11,17 +13,6 @@ const accountSchema = z.object({
 const plans = z.enum(['free','go','plus','pro','prolite','promax','team','business','enterprise','edu',
   'self_serve_business_prolite','self_serve_business_usage_based','ent26','hc_consumption','law','finserv',
   'enterprise_cbp_automation','enterprise_cbp_usage_based','edu_plus','edu_pro','sci','sci_plus'])
-export const configSchema = z.object({ config: z.object({
-  model_provider: key.nullable(), profile: key.nullish(), openai_base_url: key.nullish(),
-  chatgpt_base_url: key.nullish(), forced_login_method: key.nullish(),
-  forced_chatgpt_workspace_id: z.unknown().optional(), model_providers: z.record(key,z.unknown()).nullish(),
-}) })
-export const requirementsSchema = z.object({ requirements: z.object({
-  modelProvider: key.nullish(), allowedModelProviders: z.array(key).nullish(),
-  allowedLoginMethods: z.array(key).nullish(), chatgptBaseUrl: key.nullish(),
-  modelProviders: z.record(key,z.unknown()).nullish(),
-}).nullable() })
-
 export async function readAccount(rpc: Client) {
   const { account, requiresOpenaiAuth } = validate(accountSchema,
     await rpc.call('account/read', { refreshToken: false }))
@@ -37,26 +28,23 @@ export async function readAccount(rpc: Client) {
 export async function authentication(rpc: Client) {
   const { workspaceReported, ...identity } = await readAccount(rpc)
   const { method } = identity
-  const { config: c } = validate(configSchema, await rpc.call('config/read', { includeLayers: false }))
+  const settings = validate(configuration, await rpc.call('config/read', { includeLayers: true }))
+  const { config: c } = settings
   const { requirements: r } = validate(requirementsSchema, await rpc.call('configRequirements/read'))
-  const overridden = !!(c.openai_base_url || c.chatgpt_base_url || c.profile || r?.chatgptBaseUrl
-    || c.model_providers?.openai || r?.modelProviders?.openai)
-  const provider = c.model_provider && c.model_provider !== 'openai' ? 'nonstandard'
-    : overridden ? 'unverified' : c.model_provider ?? 'unknown'
-  const restricted = !!((r?.modelProvider && r.modelProvider !== 'openai')
-    || (r?.allowedModelProviders && !r.allowedModelProviders.includes('openai'))
-    || (r?.allowedLoginMethods && !r.allowedLoginMethods.includes('chatgpt'))
-    || (c.forced_login_method && c.forced_login_method !== 'chatgpt'))
-  const blockers = ['LIVE_NOT_AUTHORIZED', 'BILLING_UNVERIFIED', 'ENTITLEMENT_UNVERIFIED']
+  const report = describe(settings, r, Object.keys(process.env))
+  const provider = report.provider.label
+  const restricted = report.policy.restricted
+  const blockers = ['LIVE_NOT_AUTHORIZED', 'BILLING_UNVERIFIED', 'ENTITLEMENT_UNVERIFIED', 'NORMAL_ROUTE_UNVERIFIED']
   if (method !== 'chatgpt') blockers.push(method === 'apiKey' ? 'API_KEY' : 'CHATGPT_REQUIRED')
   if (provider !== 'openai') blockers.push('PROVIDER_UNVERIFIED')
   if (restricted) blockers.push('POLICY_RESTRICTION')
   return {
-    ...identity, provider,
+    ...identity, provider, providerEvidence: report.provider,
+    endpoints: report.endpoints, origins: report.origins,
     routing: {
       openaiSelected: c.model_provider === 'openai', profilePresent: !!c.profile,
       openaiUrlPresent: !!c.openai_base_url, chatgptUrlPresent: !!c.chatgpt_base_url,
-      providerDefinitionPresent: !!c.model_providers?.openai,
+      providerDefinitionPresent: report.provider.definitionPresent,
     },
     workspacePolicy: {
       workspaceReported, workspacePinned: c.forced_chatgpt_workspace_id != null,

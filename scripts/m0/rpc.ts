@@ -42,7 +42,13 @@ export function filteredVariable(key: string) {
   return /^(OPENAI_|CODEX_API_KEY|CODEX_ACCESS_TOKEN|AZURE_OPENAI_)/i.test(key)
 }
 
+const diagnosticMethods = new Set([
+  'initialize', 'initialized', 'config/read', 'configRequirements/read',
+  'account/read', 'account/rateLimits/read', 'model/list',
+])
+
 export class Rpc {
+  readonly #diagnostic: boolean
   readonly child: ChildProcessWithoutNullStreams
   readonly pending = new Map<number, PromiseWithResolvers<unknown>>()
   private next = 0
@@ -54,6 +60,7 @@ export class Rpc {
   readonly closed: Promise<void>
 
   constructor(file: string, args: string[], cwd: string) {
+    this.#diagnostic = args.includes('app-server')
     const env = { ...process.env }
     for (const key of Object.keys(env)) {
       if (filteredVariable(key)) delete env[key]
@@ -95,8 +102,20 @@ export class Rpc {
 
   send(value: unknown) {
     if (this.failure) throw this.failure
+    const line = JSON.stringify(value)
+    if (this.#diagnostic) {
+      // Check the exact wire representation, including any custom serializer.
+      const request = line && JSON.parse(line)
+      if (!request || Array.isArray(request) || !diagnosticMethods.has(request.method)) {
+        throw new RpcError('UNSUPPORTED_REQUEST')
+      }
+    }
+    this.#write(line)
+  }
+
+  #write(line: string) {
     try {
-      this.child.stdin.write(JSON.stringify(value) + '\n', err => {
+      this.child.stdin.write(line + '\n', err => {
         if (err) this.fail(new RpcError('WRITE_FAILED'))
       })
     } catch {
@@ -115,7 +134,7 @@ export class Rpc {
     }, timeout)
     try {
       try { this.send({ id, method, params }) }
-      catch { this.fail(new RpcError('WRITE_FAILED')) }
+      catch (error) { this.fail(error instanceof RpcError ? error : new RpcError('WRITE_FAILED')) }
       return await waiter.promise
     } finally {
       clearTimeout(timer)
@@ -138,13 +157,13 @@ export class Rpc {
       if (m.id !== undefined) {
         const permissions = m.method === 'item/permissions/requestApproval'
         if (!permissions && !['item/commandExecution/requestApproval', 'item/fileChange/requestApproval'].includes(m.method)) {
-          this.send({ id: m.id, error: { code: -32601, message: 'Unsupported request' } })
+          this.#write(JSON.stringify({ id: m.id, error: { code: -32601, message: 'Unsupported request' } }))
           this.onDiagnostic('UNSUPPORTED_REQUEST')
           return
         }
         if (!scope.safeParse(params).success) throw new RpcError(invalid)
         const result = permissions ? { permissions: {}, scope: 'turn' } : { decision: 'decline' }
-        this.send({ id: m.id, result })
+        this.#write(JSON.stringify({ id: m.id, result }))
       } else if (m.method.endsWith('/requestApproval')) throw new RpcError(invalid)
       this.onEvent({ method: m.method, params })
       return

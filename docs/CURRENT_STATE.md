@@ -1,10 +1,10 @@
 # Current state
 
-M0.1 and M0.2 are accepted for their current scope. [M0.2A](milestones/M0.2A.md) adds read-only routing diagnostics and awaits independent review. JARVIS remains a feasibility prototype.
+**M0.3A implemented and pending independent review.** M0 technical feasibility is ongoing. M0.3B is blocked pending review, private entitlement and billing verification, normal-route confirmation and explicit authorization. No later work is authorized.
 
-- Strict TypeScript checking and 59 offline tests passed, including the 41 existing cases. Doctor, account, model, usage and routing probes completed on Codex CLI 0.179.0. No live turn ran.
-- Configuration origin metadata resolved the provider selection and provider definition. The directory comparison found no difference in the selected settings. A populated endpoint field alone does not establish an explicit override. Private routing details stay out of Git.
-- Account sign-in, workspace access, allowance and the actual payer are separate facts. The upstream route, equivalence to an ordinary launch and protection from additional charges remain unverified. See the [provider strategy](PROVIDER_STRATEGY.md).
-- The [original RPC regression](milestones/M0.1.md) and [account diagnostics](milestones/M0.2.md) remain covered. The archived experiment is still disabled.
+- [Offline conversation engine](milestones/M0.3A.md) covers thread association, normalized streaming, cancellation, deadlines, failure and synthetic restart. The production diagnostic client cannot drive this engine. Real inference and real provider persistence remain untested.
+- The account and routing diagnostics now share one classifier. A populated official service URL with unknown provenance need not be a custom override. Provider selection remains separate from entitlement and billing. See [provider strategy](PROVIDER_STRATEGY.md).
+- The original 59 tests passed before implementation. Strict TypeScript checking, 59 new focused tests, two complete 118-test runs and all five authorized read-only probes passed. No tests were skipped. No model turn ran against Codex.
+- [M0.1](milestones/M0.1.md) and [M0.2](milestones/M0.2.md) remain accepted within scope. [M0.2A](milestones/M0.2A.md) records the earlier routing investigation. Configuration observations are time-dependent.
 
-**Hold M0.3.** Review the M0.2A diff, verify route ownership and workspace billing privately, then obtain explicit authorization before any bounded live test. The [M0 matrix](milestones/M0.md) describes later gates.
+Next work is independent review of the conversation branch against the M0.2A baseline. Follow the [M0 matrix](milestones/M0.md) and keep live execution disabled.
