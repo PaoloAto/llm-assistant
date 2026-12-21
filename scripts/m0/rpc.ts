@@ -5,44 +5,79 @@ import { z } from 'zod'
 const key = z.string().min(1)
 const id = z.union([key, z.number().int()])
 const record = z.record(z.string(), z.unknown())
-const envelope = z.strictObject({
+// Strip extension metadata. Inspect reserved fields before stripping anything.
+const envelope = z.object({
   id: id.optional(), method: key.optional(), params: record.nullish(),
   result: z.unknown().optional(),
   error: z.object({ code: z.number().int(), message: z.string() }).optional(),
   jsonrpc: z.literal('2.0').optional(),
+  emittedAtMs: z.number().int().nonnegative().optional(),
 })
 const scope = z.object({ threadId: key, turnId: key, itemId: key })
-const turn = z.object({ id: key, status: z.enum(['inProgress', 'completed', 'interrupted', 'failed']) })
-const tool = z.object({ type: key, status: key.optional(), exitCode: z.number().nullable().optional() })
-type Event = { method: string, params: Record<string, unknown> }
+export type Event = { method: string, params: Record<string, unknown> }
+
+type Code = 'INVALID_JSON' | 'INVALID_ENVELOPE' | 'INVALID_RESPONSE' | 'INVALID_NOTIFICATION'
+  | 'INVALID_SERVER_REQUEST' | 'UNSUPPORTED_REQUEST' | 'UNKNOWN_RESPONSE_ID'
+  | 'REQUEST_TIMEOUT' | 'SERVER_DISCONNECTED' | 'PROCESS_START_FAILED' | 'PROCESS_EXITED'
+  | 'PROTOCOL_VALIDATION_FAILED' | 'PROVIDER_ERROR' | 'HANDLER_FAILED' | 'WRITE_FAILED'
+  | 'SHUTDOWN_TIMEOUT'
+
+export class RpcError extends Error {
+  readonly code: Code
+  readonly providerCode?: number
+  constructor(code: Code, providerCode?: number) {
+    super(code)
+    this.code = code
+    this.providerCode = providerCode
+  }
+}
+
+export function validate<T>(schema: z.ZodType<T>, value: unknown): T {
+  const parsed = schema.safeParse(value)
+  if (!parsed.success) throw new RpcError('PROTOCOL_VALIDATION_FAILED')
+  return parsed.data
+}
 
 export class Rpc {
-  child: ChildProcessWithoutNullStreams
-  pending = new Map<number, PromiseWithResolvers<unknown>>()
-  next = 0
+  readonly child: ChildProcessWithoutNullStreams
+  readonly pending = new Map<number, PromiseWithResolvers<unknown>>()
+  private next = 0
+  private stopping?: Promise<void>
   failure?: Error
   onEvent: (event: Event) => void = () => {}
   onFailure: (err: Error) => void = () => {}
-  closed: Promise<void>
+  onDiagnostic: (code: Code) => void = () => {}
+  readonly closed: Promise<void>
 
   constructor(file: string, args: string[], cwd: string) {
     const env = { ...process.env }
     for (const key of Object.keys(env)) {
       if (/^(OPENAI_|CODEX_API_KEY|CODEX_ACCESS_TOKEN|AZURE_OPENAI_)/i.test(key)) delete env[key]
     }
-    const child = this.child = spawn(file, args, { cwd, env, windowsHide: true })
+    try {
+      this.child = spawn(file, args, { cwd, env, windowsHide: true })
+    } catch { throw new RpcError('PROCESS_START_FAILED') }
+    const child = this.child
     this.closed = new Promise(resolve => child.once('close', () => resolve()))
-    const fail = () => this.fail(new Error('server disconnected'))
-    child.once('error', fail)
-    child.once('exit', fail)
-    child.stdin.on('error', fail)
-    child.stderr.on('error', fail).resume()
-    child.stdout.on('error', fail)
+    const disconnect = () => this.fail(new RpcError('SERVER_DISCONNECTED'))
+    child.once('error', () => this.fail(new RpcError(child.pid ? 'SERVER_DISCONNECTED' : 'PROCESS_START_FAILED')))
+    child.once('exit', () => this.fail(new RpcError('PROCESS_EXITED')))
+    child.stdin.on('error', () => this.fail(new RpcError('WRITE_FAILED')))
+    child.stderr.on('error', disconnect).resume()
+    child.stdout.on('error', disconnect)
     const lines = createInterface({ input: child.stdout, crlfDelay: Infinity })
-    lines.on('error', fail).on('close', fail).on('line', line => {
+    lines.on('error', disconnect).on('close', () => {
+      // stdout can close before the process exit event.
+      setImmediate(() => child.exitCode === null ? disconnect() : this.fail(new RpcError('PROCESS_EXITED')))
+    }).on('line', line => {
       if (this.failure) return
-      try { this.receive(JSON.parse(line)) }
-      catch { this.fail(new Error('invalid server message')) }
+      let value: unknown
+      try { value = JSON.parse(line) }
+      catch { this.fail(new RpcError('INVALID_JSON')); return }
+      try { this.receive(value) }
+      catch (cause) {
+        this.fail(cause instanceof RpcError ? cause : new RpcError('HANDLER_FAILED'))
+      }
     })
   }
 
@@ -56,16 +91,27 @@ export class Rpc {
 
   send(value: unknown) {
     if (this.failure) throw this.failure
-    this.child.stdin.write(JSON.stringify(value) + '\n')
+    try {
+      this.child.stdin.write(JSON.stringify(value) + '\n', err => {
+        if (err) this.fail(new RpcError('WRITE_FAILED'))
+      })
+    } catch {
+      this.fail(new RpcError('WRITE_FAILED'))
+      throw this.failure
+    }
   }
 
   async call(method: string, params: object = {}, timeout = 30000) {
+    if (this.failure) throw this.failure
     const id = ++this.next
-    const timer = setTimeout(() => this.fail(new Error('request timeout')), timeout)
+    const waiter = Promise.withResolvers<unknown>()
+    this.pending.set(id, waiter)
+    const timer = setTimeout(() => {
+      if (this.pending.delete(id)) waiter.reject(new RpcError('REQUEST_TIMEOUT'))
+    }, timeout)
     try {
-      this.send({ id, method, params })
-      const waiter = Promise.withResolvers<unknown>()
-      this.pending.set(id, waiter)
+      try { this.send({ id, method, params }) }
+      catch { this.fail(new RpcError('WRITE_FAILED')) }
       return await waiter.promise
     } finally {
       clearTimeout(timer)
@@ -73,82 +119,65 @@ export class Rpc {
     }
   }
 
-  receive(value: unknown) {
-    const m = envelope.parse(value)
+  private receive(value: unknown) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new RpcError('INVALID_ENVELOPE')
+    const hasId = 'id' in value
+    const hasMethod = 'method' in value
+    const invalid = hasMethod ? (hasId ? 'INVALID_SERVER_REQUEST' : 'INVALID_NOTIFICATION')
+      : hasId ? 'INVALID_RESPONSE' : 'INVALID_ENVELOPE'
+    const parsed = envelope.safeParse(value)
+    if (!parsed.success) throw new RpcError(invalid)
+    const m = parsed.data
     if (m.method) {
-      if ('result' in m || m.error) throw Error()
+      if ('result' in m || m.error) throw new RpcError(invalid)
       const params = m.params ?? {}
       if (m.id !== undefined) {
-        if (['item/commandExecution/requestApproval', 'item/fileChange/requestApproval'].includes(m.method)) {
-          scope.parse(params)
-          this.send({ id: m.id, result: { decision: 'decline' } })
-        } else {
+        const permissions = m.method === 'item/permissions/requestApproval'
+        if (!permissions && !['item/commandExecution/requestApproval', 'item/fileChange/requestApproval'].includes(m.method)) {
           this.send({ id: m.id, error: { code: -32601, message: 'Unsupported request' } })
+          this.onDiagnostic('UNSUPPORTED_REQUEST')
           return
         }
-      } else if (m.method.endsWith('/requestApproval')) throw Error()
+        if (!scope.safeParse(params).success) throw new RpcError(invalid)
+        const result = permissions ? { permissions: {}, scope: 'turn' } : { decision: 'decline' }
+        this.send({ id: m.id, result })
+      } else if (m.method.endsWith('/requestApproval')) throw new RpcError(invalid)
       this.onEvent({ method: m.method, params })
       return
     }
+    if (!hasId || 'params' in m || ('result' in m) === !!m.error) throw new RpcError(invalid)
     const waiter = typeof m.id === 'number' && this.pending.get(m.id)
-    if (!waiter || ('result' in m) === !!m.error) throw Error()
-    if (m.error) waiter.reject(new Error('RPC error ' + m.error.code))
+    if (!waiter || typeof m.id !== 'number') {
+      this.onDiagnostic('UNKNOWN_RESPONSE_ID')
+      return
+    }
+    this.pending.delete(m.id)
+    if (m.error) waiter.reject(new RpcError('PROVIDER_ERROR', m.error.code))
     else waiter.resolve(m.result)
   }
 
-  async stop() {
-    this.child.stdin.end()
-    const timer = setTimeout(() => this.child.kill('SIGKILL'), 2500)
-    try { await this.closed } finally { clearTimeout(timer) }
+  stop() {
+    return this.stopping ??= this.shutdown()
   }
-}
 
-export async function runTurn(rpc: Rpc, threadId: string, text: string, interrupt = false, timeout = 90000) {
-  const done = Promise.withResolvers<void>()
-  // A terminal event or disconnect may precede the start response.
-  void done.promise.catch(() => {})
-  let turnId: string | undefined
-  const early: Event[] = []
-  const evidence = { status: 'pending', deltas: 0, reply: '', commands: 0, succeeded: 0, denied: 0 }
-  function observe(event: Event) {
-    if (!turnId) {
-      if (early.length >= 1000) throw Error()
-      early.push(event)
-      return
+  private async shutdown() {
+    this.fail(new RpcError('SERVER_DISCONNECTED'))
+    this.child.stdin.end()
+    const kill = setTimeout(() => this.child.kill('SIGKILL'), 2500)
+    let deadline: NodeJS.Timeout | undefined
+    try {
+      await Promise.race([this.closed, new Promise<never>((_, reject) => {
+        deadline = setTimeout(() => {
+          this.child.stdout.destroy()
+          this.child.stderr.destroy()
+          this.child.stdin.destroy()
+          this.child.unref()
+          reject(new RpcError('SHUTDOWN_TIMEOUT'))
+        }, 5000)
+      })])
+    } finally {
+      clearTimeout(kill)
+      clearTimeout(deadline)
     }
-    const { method, params } = event
-    if (params.threadId !== threadId || evidence.status !== 'pending') return
-    if (method === 'turn/completed') {
-      const result = turn.parse(params.turn)
-      if (result.id !== turnId) return
-      if (result.status === 'inProgress') throw Error()
-      evidence.status = result.status
-      done.resolve()
-    } else if (params.turnId === turnId) {
-      if (method === 'item/agentMessage/delta') {
-        evidence.reply += scope.extend({ delta: z.string() }).parse(params).delta
-        evidence.deltas++
-      } else if (method === 'item/completed') {
-        const item = tool.parse(params.item)
-        if (item.type === 'commandExecution') {
-          evidence.commands++
-          if (item.status === 'completed' && item.exitCode === 0) evidence.succeeded++
-        }
-      } else if (method.endsWith('/requestApproval')) evidence.denied++
-    }
-  }
-  rpc.onEvent = observe
-  rpc.onFailure = done.reject
-  const timer = setTimeout(() => rpc.fail(Error('turn timeout')), timeout)
-  try {
-    const result = await rpc.call('turn/start', { threadId, input: [{ type: 'text', text, text_elements: [] }] })
-    turnId = z.object({ turn }).parse(result).turn.id
-    for (const event of early) observe(event)
-    if (interrupt && evidence.status === 'pending') await rpc.call('turn/interrupt', { threadId, turnId })
-    await done.promise
-    return evidence
-  } finally {
-    clearTimeout(timer)
-    rpc.onEvent = rpc.onFailure = () => {}
   }
 }
