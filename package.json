@@ -1,0 +1,14 @@
+{
+  "name": "jarvis-m0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.11" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test scripts/m0/*.test.ts",
+    "probe": "node scripts/m0/probe.ts",
+    "probe:live": "node scripts/m0/probe.ts --live"
+  },
+  "dependencies": { "zod": "^4.1.0" },
+  "devDependencies": { "@types/node": "^24.0.0", "typescript": "~5.9.3" }
+}

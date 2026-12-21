@@ -1,0 +1,17 @@
+.tokensave/
+node_modules/
+.env*
+*.log
+*.jsonl
+*.sqlite*
+*.db*
+.codex/
+.jarvis/
+jarvis-vault/
+auth.json
+credentials*
+*.pem
+*.key
+coverage/
+dist/
+*.tsbuildinfo
