@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
+import type { Controlled } from './experiment.ts'
 import { z } from 'zod'
 import { RpcError, validate, type Event } from './rpc.ts'
-import { decode, identifier, OfflineCodex, type Message, type Signal, type SyntheticTransport } from './protocol.ts'
+import { decode, identifier, CodexAdapter, type Message, type Signal, type SyntheticTransport } from './protocol.ts'
 
 const link = z.strictObject({
-  version: z.literal(1), provider: z.literal('synthetic-codex'),
+  version: z.literal(1), provider: z.enum(['synthetic-codex', 'codex-rehearsal']),
   conversationId: z.uuid(), threadId: identifier,
 })
 type Link = z.infer<typeof link>
@@ -48,7 +49,7 @@ const timedOut = (e: unknown) => e instanceof RpcError && e.code === 'REQUEST_TI
 
 // One connection, one logical conversation, one active turn. Only expose copies.
 export class Conversation {
-  #api: OfflineCodex
+  #api: CodexAdapter
   #state: State = 'new'
   #link?: Link
   #turns: Turn[] = []
@@ -61,10 +62,10 @@ export class Conversation {
   #closing?: Promise<void>
   #abort = new AbortController()
 
-  constructor(port: SyntheticTransport, timeout = 30000) {
+  constructor(port: SyntheticTransport | Controlled, timeout = 30000) {
     if (!Number.isSafeInteger(timeout) || timeout <= 0 || timeout > 300000) throw Error('Invalid timeout')
     this.#timeout = timeout
-    this.#api = new OfflineCodex(port)
+    this.#api = new CodexAdapter(port)
     port.onEvent = event => this.#receive(event)
     port.onFailure = () => this.#disconnect('connection_lost')
   }
@@ -125,7 +126,9 @@ export class Conversation {
     if (typeof saved !== 'string' || saved.length > 1024) throw Error('Invalid metadata')
     let parsed: unknown
     try { parsed = JSON.parse(saved) } catch { throw Error('Invalid metadata') }
-    return this.#open(validate(link, parsed))
+    const restored = validate(link, parsed)
+    if (restored.provider !== this.#api.provider) throw Error('Provider mismatch')
+    return this.#open(restored)
   }
 
   async #open(saved?: Link) {
@@ -136,7 +139,7 @@ export class Conversation {
       this.#require('opening')
       const result = await this.#bounded(this.#api.thread(saved ? 'resume' : 'start', saved?.threadId))
       this.#require('opening')
-      const identity: Link = saved ?? { version: 1, provider: 'synthetic-codex',
+      const identity: Link = saved ?? { version: 1, provider: this.#api.provider,
         conversationId: randomUUID(), threadId: result.threadId }
       this.#link = identity
       this.#turns = result.turns.map(t => ({ ...t, conversationId: identity.conversationId,

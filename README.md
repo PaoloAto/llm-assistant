@@ -1,6 +1,6 @@
 # llm-assistant · JARVIS
 
-JARVIS is a local-first development command center in technical feasibility testing. [M0.3A](docs/milestones/M0.3A.md) implements an **offline** conversation engine. Its synthetic tests never submit prompts to Codex. Live validation remains blocked.
+JARVIS is a local-first development command center in technical feasibility testing. [M0.3A](docs/milestones/M0.3A.md) implements an **offline** conversation engine. Its synthetic tests never submit prompts to Codex. [M0.3B.1](docs/milestones/M0.3B.md) rehearses the two-turn restart on local Node peers. This offline checkpoint awaits independent review. Authenticated App Server access remains read-only.
 
 ## Run the offline checks
 

@@ -49,6 +49,7 @@ const diagnosticMethods = new Set([
 
 export class Rpc {
   readonly #diagnostic: boolean
+  readonly #restrict?: (message: unknown) => void
   readonly child: ChildProcessWithoutNullStreams
   readonly pending = new Map<number, PromiseWithResolvers<unknown>>()
   private next = 0
@@ -59,9 +60,14 @@ export class Rpc {
   onDiagnostic: (code: Code) => void = () => {}
   readonly closed: Promise<void>
 
-  constructor(file: string, args: string[], cwd: string) {
+  constructor(file: string, args: string[], cwd: string, restrict?: (message: unknown) => void) {
+    this.#restrict = restrict
     this.#diagnostic = args.includes('app-server')
-    const env = { ...process.env }
+    // The restricted Node fixture needs a temp root, never ambient credentials,
+    // loader hooks or a PATH. Native diagnostics retain their established filter.
+    const { SystemRoot, TEMP, TMP, TMPDIR } = process.env
+    const env: NodeJS.ProcessEnv = restrict && !this.#diagnostic
+      ? { SystemRoot, TEMP, TMP, TMPDIR } : { ...process.env }
     for (const key of Object.keys(env)) {
       if (filteredVariable(key)) delete env[key]
     }
@@ -110,6 +116,8 @@ export class Rpc {
         throw new RpcError('UNSUPPORTED_REQUEST')
       }
     }
+    // Additional restrictions can only veto. They cannot relax the diagnostic allowlist.
+    this.#restrict?.(JSON.parse(line))
     this.#write(line)
   }
 

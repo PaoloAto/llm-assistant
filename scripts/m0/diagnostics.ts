@@ -62,6 +62,8 @@ const model = z.object({
   defaultReasoningEffort: key, inputModalities: z.array(key),
   multiAgentVersion: key.nullish(), additionalSpeedTiers: z.array(key).optional(),
   supportsPersonality: z.boolean().optional(),
+  model: key.optional(), defaultServiceTier: key.nullish(),
+  serviceTiers: z.array(z.object({ id: key })).optional(),
 })
 const page = z.object({ data: z.array(model), nextCursor: key.nullish() })
 

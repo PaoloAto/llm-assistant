@@ -1,15 +1,17 @@
 import { isDeepStrictEqual } from 'node:util'
 import { RpcError, validate, type Rpc } from './rpc.ts'
+import { liveReadiness } from './experiment-policy.ts'
+import { isolationEvidence } from './experiment-preflight.ts'
 import { readAccount, usage } from './diagnostics.ts'
 import { configuration, describe, requirementsSchema, selected } from './provider.ts'
 
 export { endpoint } from './provider.ts'
 
 export async function routing(rpc: Pick<Rpc, 'call'>, clean: string, repository: string, keys: string[]) {
-  const read = async (cwd: string) => validate(configuration,
-    await rpc.call('config/read', { includeLayers: true, cwd }))
-  const baseline = await read(clean)
-  const project = await read(repository)
+  const read = (cwd: string) => rpc.call('config/read', { includeLayers: true, cwd })
+  const raw = await read(clean)
+  const baseline = validate(configuration, raw)
+  const project = validate(configuration, await read(repository))
   const { requirements } = validate(requirementsSchema, await rpc.call('configRequirements/read'))
   const account = await readAccount(rpc)
   const temporary = describe(baseline, requirements, keys)
@@ -26,6 +28,8 @@ export async function routing(rpc: Pick<Rpc, 'call'>, clean: string, repository:
   }) : null
   return {
     account, temporary, repository: workspace,
+    temporaryIsolation: isolationEvidence(raw),
+    experiment: liveReadiness(),
     directoryComparison: {
       sameSelectedSettings: same, sameOriginCategories: isDeepStrictEqual(temporary.origins, workspace.origins),
     },

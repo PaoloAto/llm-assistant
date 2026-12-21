@@ -1,8 +1,7 @@
 import { z } from 'zod'
 import { validate, type Event } from './rpc.ts'
+import { isControlled, type Controlled } from './experiment.ts'
 
-// Only synthetic implementations exist. Rpc and the native diagnostic client do
-// not inherit this class. The test-only bridge owns its simulated child.
 export abstract class SyntheticTransport {
   onEvent?: (event: Event) => void
   onFailure?: (error: Error) => void
@@ -122,10 +121,18 @@ function parseSignal(method: string, params: Event['params'], threadId: string) 
 }
 export type Signal = NonNullable<ReturnType<typeof decode>>
 
-export class OfflineCodex {
-  readonly port: SyntheticTransport
-  constructor(port: SyntheticTransport) {
-    if (!(port instanceof SyntheticTransport) || port.onEvent || port.onFailure) throw Error('Synthetic transport required')
+const controlledThread = threadResponse.extend({
+  thread: threadResponse.shape.thread.extend({ historyMode: z.enum(['legacy', 'paginated']) }),
+})
+
+export class CodexAdapter {
+  readonly port: SyntheticTransport | Controlled
+  readonly provider: 'codex-rehearsal' | 'synthetic-codex'
+  constructor(port: SyntheticTransport | Controlled) {
+    this.provider = isControlled(port) ? 'codex-rehearsal' : 'synthetic-codex'
+    if (!(port instanceof SyntheticTransport || isControlled(port)) || port.onEvent || port.onFailure) {
+      throw Error('Synthetic transport required or unowned rehearsal session')
+    }
     this.port = port
   }
 
@@ -140,7 +147,8 @@ export class OfflineCodex {
     const options = { sandbox: 'read-only', approvalPolicy: 'on-request', approvalsReviewer: 'user' }
     const params = action === 'read' ? { threadId, includeTurns: true }
       : action === 'start' ? { ...options, ephemeral: false } : { ...options, threadId, excludeTurns: false }
-    const { thread } = validate(threadResponse, await this.port.call('thread/' + action, params))
+    const schema = isControlled(this.port) ? controlledThread : threadResponse
+    const { thread } = validate(schema, await this.port.call('thread/' + action, params))
     if (threadId !== undefined && threadId !== thread.id) throw Error('Thread mismatch')
     if (action === 'start' && thread.turns.length) throw Error('Unexpected history')
     const turns = thread.turns.map(history)
