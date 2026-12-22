@@ -1,3 +1,6 @@
+import childProcess from 'node:child_process'
+import { syncBuiltinESMExports } from 'node:module'
+import { PassThrough } from 'node:stream'
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { Rpc } from './rpc.ts'
@@ -102,12 +105,52 @@ test('graceful idempotent shutdown', async t => {
   await Promise.all([rpc.stop(), rpc.stop(), pending])
   assert.equal(rpc.child.exitCode, 0)
 })
-test('startup failure', async t => {
-  assert.throws(() => new Rpc('missing-jarvis-fixture-executable', [], process.cwd()), { code: 'PROCESS_START_FAILED' })
-  // Exercise the asynchronous spawn error separately using the allowed Node binary.
-  const rpc = new Rpc(process.execPath, ['-e',''], import.meta.filename)
-  t.after(() => rpc.stop())
-  await assert.rejects(rpc.call('a'), { code: 'PROCESS_START_FAILED' })
+test('B2-02 unauthorized executable and synchronous spawn rejection', () => {
+  const failed = { code: 'PROCESS_START_FAILED' }
+  assert.throws(() => new Rpc('missing-jarvis-fixture-executable', [], process.cwd()), failed)
+  assert.throws(() => new Rpc(process.execPath, ['-e','\0'], process.cwd()), failed)
+})
+
+async function startupFailure(cwd: string) {
+  let rpc: Rpc | undefined
+  try {
+    await assert.rejects(async () => {
+      rpc = new Rpc(process.execPath, ['-e',''], cwd)
+      await rpc.call('a')
+    }, { code: 'PROCESS_START_FAILED' })
+  } finally {
+    if (rpc) {
+      assert.equal(rpc.pending.size, 0)
+      assert.equal(rpc.child.pid, undefined)
+      const stopped = rpc.stop()
+      assert.equal(rpc.stop(), stopped)
+      await stopped
+      assert.equal(rpc.monitoring, false)
+      assert.equal(rpc.child.listenerCount('error'), 0)
+      assert.equal(rpc.child.listenerCount('exit'), 0)
+    }
+  }
+  return rpc ? 'async' : 'sync'
+}
+
+test('B2-02 startup failure accepts either OS delivery for invalid cwd', async t => {
+  t.diagnostic('PROCESS_START_FAILED ' + await startupFailure(import.meta.filename))
+})
+
+test('B2-02 asynchronous child error rejects the pending request and cleans up', async t => {
+  // Simulate only the OS boundary in this isolated test process.
+  const child = new childProcess.ChildProcess()
+  Object.assign(child, { stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough() })
+  const stub = t.mock.method(childProcess, 'spawn', () => {
+    queueMicrotask(() => {
+      child.emit('error', Error('spawn failed'))
+      child.emit('close', -1)
+    })
+    return child
+  })
+  syncBuiltinESMExports()
+  try { assert.equal(await startupFailure(process.cwd()), 'async') }
+  finally { stub.mock.restore(); syncBuiltinESMExports() }
 })
 test('event handler failure is distinct', async t => {
   const rpc = server(t, "send({method:'test'})")

@@ -1,22 +1,18 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
-import { test } from 'node:test'
-import { rehearse, isControlled } from './experiment.ts'
+import { after, test } from 'node:test'
+import { rehearse as run, isControlled } from './experiment.ts'
 import { checkWire, liveReadiness, model, question, reserveRehearsal } from './experiment-policy.ts'
 import { preflight, isolationEvidence, withHistory } from './experiment-preflight.ts'
 import { fixture, responses } from './fixtures/responses.ts'
 import { Rpc } from './rpc.ts'
 
-function grant() {
-  return {
-    mode: 'offline-rehearsal', id: randomUUID(), issued: Date.now(), expires: Date.now() + 180_000,
-    scenario: 'restart-recall', provider: 'openai', authentication: 'chatgpt',
-    model, effort: 'low', tier: 'default', workspace: fixture.workspace, directory: 'fresh-temporary',
-    attempts: 2, durationMs: 120_000,
-    confirmations: { normalRoute: true, workspace: true, includedUsage: true, entitlement: true,
-      noExtraBilling: true, noCreditUseOrPurchase: true, isolation: true, noTokenCapUnderstood: true, exactExperiment: true },
-  }
-}
+import { grantFor, temporaryRegistry } from './fixtures/registry.ts'
+
+const { store, dispose } = temporaryRegistry()
+after(dispose)
+const rehearse = (policy: unknown, mode?: unknown) => run(policy, mode, store.root)
+
+const grant = () => grantFor(store.identity)
 
 test('no live issuer, no raw client or boolean grant and no fault injection via arbitrary arguments', async () => {
   assert.equal(liveReadiness().authorized, false)

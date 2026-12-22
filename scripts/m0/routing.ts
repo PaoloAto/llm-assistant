@@ -1,3 +1,4 @@
+import { activationReadiness } from './readiness.ts'
 import { isDeepStrictEqual } from 'node:util'
 import { RpcError, validate, type Rpc } from './rpc.ts'
 import { liveReadiness } from './experiment-policy.ts'
@@ -28,6 +29,7 @@ export async function routing(rpc: Pick<Rpc, 'call'>, clean: string, repository:
     throw error
   }) : null
   return {
+    activation: activationReadiness(),
     account, temporary, repository: workspace,
     temporaryIsolation: isolationEvidence(raw),
     experiment: {

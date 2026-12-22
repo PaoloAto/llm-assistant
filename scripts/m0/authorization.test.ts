@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+import { temporaryRegistry } from './fixtures/registry.ts'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { linkSync, readFileSync, renameSync, symlinkSync, truncateSync, unlinkSync } from 'node:fs'
@@ -5,7 +7,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
-import { approveOffline, createRoot, disposeOffline, fingerprint, inspect, prepareOffline,
+import { approveOffline, fingerprint, inspect, prepareOffline,
   redeem, revoke, type Binding, type Ticket } from './authorization.ts'
 import { model } from './experiment-policy.ts'
 import { Rpc } from './rpc.ts'
@@ -14,7 +16,9 @@ const confirmation = { purpose: 'offline-rehearsal', normalRoute: true, workspac
   includedUsage: true, noExtraBilling: true, noCreditUseOrPurchase: true, isolation: true,
   noTokenCapUnderstood: true, exactExperiment: true }
 function setup(t: TestContext, approve = true) {
-  const root = createRoot()
+  const { store, dispose } = temporaryRegistry()
+  const root = store.root
+  t.after(dispose)
   const digest = fingerprint('PRIVATE_FIXTURE')
   const scope: Binding = {
     version: 1, purpose: 'offline-rehearsal', scenario: 'restart-recall', provider: 'openai', auth: 'chatgpt',
@@ -23,8 +27,7 @@ function setup(t: TestContext, approve = true) {
     account: digest, workspace: digest, directory: fingerprint(root), arguments: digest, versionInfo: digest,
     permissions: digest, configuration: digest, executable: digest, environment: digest,
   }
-  const ticket = prepareOffline(root, scope)
-  t.after(() => disposeOffline(ticket))
+  const ticket = prepareOffline(store, randomUUID(), scope)
   if (approve) approveOffline(ticket, scope, confirmation)
   return { ticket, scope, file: join(root, 'authorization.sqlite') }
 }
@@ -32,9 +35,9 @@ function setup(t: TestContext, approve = true) {
 test('durable scope, approval and transitions reject missing evidence, replay and native purposes', t => {
   const { ticket, scope, file } = setup(t, false)
   assert.equal(inspect(ticket).state, 'prepared')
-  assert.throws(() => prepareOffline(ticket.root, scope))
-  assert.throws(() => prepareOffline(ticket.root, { ...scope, purpose: 'native' }))
-  assert.throws(() => prepareOffline(ticket.root, { ...scope, version: 2 }))
+  assert.throws(() => prepareOffline(ticket, ticket.id, scope))
+  assert.throws(() => prepareOffline(ticket, ticket.id, { ...scope, purpose: 'native' }))
+  assert.throws(() => prepareOffline(ticket, ticket.id, { ...scope, version: 2 }))
   assert.throws(() => redeem(ticket, scope))
   assert.throws(() => approveOffline(ticket, scope, undefined))
   assert.throws(() => approveOffline(ticket, scope, { ...confirmation, noExtraBilling: false }))
@@ -77,6 +80,7 @@ test('revoke between turns, including when a different parent opens the database
   revoke(structuredClone(ticket))
   assert.throws(() => claim.debit(1))
   assert.equal(inspect(ticket).state, 'invalidated')
+  assert.throws(() => prepareOffline(ticket, ticket.id, scope))
 })
 for (const active of [false,true]) test('persist expiry before ' + (active ? 'debit' : 'redemption'), t => {
   let now = Date.now()
@@ -87,6 +91,7 @@ for (const active of [false,true]) test('persist expiry before ' + (active ? 'de
   now += 200000
   assert.throws(() => claim ? claim.debit(0) : redeem(ticket, scope))
   assert.equal(inspect(ticket).state, 'expired')
+  assert.throws(() => prepareOffline(ticket, ticket.id, { ...scope, issued: now, expires: now + 120000 }))
 })
 
 test('truncated authorization cannot self-initialize', t => {
@@ -112,19 +117,21 @@ test('substituted directory and hard-linked ledger are rejected', t => {
     try { assert.throws(() => redeem(ticket, scope)) }
     finally { unlinkSync(ticket.root) }
   } finally { renameSync(moved, ticket.root) }
-  assert.throws(() => prepareOffline(process.cwd(), scope))
+  assert.throws(() => prepareOffline({ ...ticket, root: process.cwd() }, randomUUID(), scope))
 })
 test('failed durable debit vetoes the actual stdin write', async t => {
   const { ticket, scope, file } = setup(t)
   const claim = redeem(ticket, scope)
   claim.activate()
   const db = new DatabaseSync(file)
-  try { db.exec("CREATE TRIGGER deny BEFORE INSERT ON grant_state BEGIN SELECT RAISE(ABORT,'denied'); END") }
+  try { db.exec("CREATE TRIGGER deny BEFORE UPDATE ON grant_state BEGIN SELECT RAISE(ABORT,'denied'); END") }
   finally { db.close() }
   const rpc = new Rpc(process.execPath, ['-e','process.stdin.on("data",()=>process.exit(9))'], process.cwd(),
     () => claim.debit(0))
   try { await assert.rejects(rpc.call('simulated')) } finally { await rpc.stop() }
   assert.equal(rpc.child.exitCode, 0)
+  const clean = new DatabaseSync(file)
+  try { clean.exec('DROP TRIGGER deny') } finally { clean.close() }
   assert.equal(inspect(ticket).attempts, 0)
   assert.throws(() => claim.debit(0))
 })
@@ -209,6 +216,7 @@ for (const [stage, attempts, wire] of [
   assert.equal(await owner.run(ticket, scope, stage), stage)
   assert.equal(await owner.stop(), wire)
   assert.equal(inspect(ticket).attempts, attempts)
+  assert.throws(() => prepareOffline(ticket, ticket.id, scope))
   if (stage === 'before redemption') assert.equal(inspect(ticket).state, 'approved')
   else assert.throws(() => redeem(ticket, scope))
 })

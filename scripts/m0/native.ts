@@ -15,8 +15,8 @@ function find(names: string[]) {
 export function agyPresent() {
   return !!find(windows ? ['agy.exe','agy.cmd','agy.ps1'] : ['agy'])
 }
-const args = Object.freeze(['app-server','--stdio'])
-const version = 'codex-cli 0.179.0'
+export const diagnosticArgs = Object.freeze(['app-server','--stdio'])
+export const supportedVersion = 'codex-cli 0.179.0'
 function requireMatch(ok: unknown): asserts ok {
   if (!ok) throw new RpcError('PROTOCOL_VALIDATION_FAILED')
 }
@@ -58,7 +58,7 @@ const executable = z.strictObject({
 // A comparison only. Passing this check never issues an execution capability.
 export function checkLaunch(expected: unknown, observed: unknown, cli: string, argv: readonly string[]) {
   requireMatch(isDeepStrictEqual(validate(executable, expected), validate(executable, observed))
-    && cli === version && isDeepStrictEqual(argv, args))
+    && cli === supportedVersion && isDeepStrictEqual(argv, diagnosticArgs))
 }
 
 const hello = { clientInfo: { name: 'jarvis_m0', title: 'JARVIS', version: '0.0.1' }, capabilities: null }
@@ -102,12 +102,12 @@ export function openDiagnostics() {
   const cli = execFileSync(pin.resolved, ['--version'], {
     encoding: 'utf8', stdio: ['ignore','pipe','ignore'], timeout: 10000, windowsHide: true,
   }).trim()
-  checkLaunch(pin, discover(), cli, args)
+  checkLaunch(pin, discover(), cli, diagnosticArgs)
   const repository = process.cwd()
   const cwd = mkdtempSync(join(realpathSync(tmpdir()), 'jarvis-m0-'))
   let rpc: Rpc
   try {
-    const argv = [...args]
+    const argv = [...diagnosticArgs]
     launches.add(argv)
     rpc = new Rpc(pin.resolved, argv, cwd, value => diagnosticWire(value, cwd, repository))
   } catch (e) {
@@ -124,7 +124,7 @@ export function openDiagnostics() {
     async initialize() {
       requireMatch(!started && !closing)
       started = true
-      checkLaunch(pin, discover(), cli, args)
+      checkLaunch(pin, discover(), cli, diagnosticArgs)
       validate(z.object({ userAgent: z.string().min(1) }), await rpc.call('initialize', hello))
       rpc.send({ method: 'initialized' })
       initialized = true

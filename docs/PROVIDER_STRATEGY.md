@@ -30,6 +30,8 @@ Account and routing probes use the same layer-aware classifier. STANDARD_OPENAI 
 
 ## Private verification before any live test
 
+Use the [M0.3B.2R evidence and disclosure checklist](milestones/M0.3B.2R.md#private-verification-and-billing) before requesting any live decision. Resolve a personal versus managed workspace mismatch privately. A verified display name alone cannot bind an account to a workspace. A local timeout cannot guarantee that remote work or charging ended.
+
 1. In the ordinary Codex client check the signed-in workspace, provider, selected profile and any launch overrides. Use the CLI status view where available. From the same shell and checkout run `pnpm probe:routing`. Compare categories and the filter report privately. Resolve differences with the environment owner. A matching category alone does not establish endpoint equality.
 2. Have the owner of any intermediary confirm its operator, intended upstream, authentication and billing arrangement. Ask whether the ordinary client and the filtered App Server use the same authorized route. Do not share URLs, headers, config files or credentials. If this cannot be established, keep execution blocked.
 3. Open the [Codex usage dashboard](https://chatgpt.com/codex/settings/usage) in the same workspace. Check remaining allowance, reset, seat and intended model or speed tier. For Business, a workspace owner can review Workspace settings → Billing. For managed Enterprise or Edu plans check Admin Console → Billing → Plan and Usage limits where available. Confirm whether shared credits, additional usage, automatic recharge or contracted overages could apply. View only.

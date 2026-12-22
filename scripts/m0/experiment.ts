@@ -7,8 +7,8 @@ import type { ConversationEvent, Turn } from './conversation.ts'
 import { Rpc, validate, type Event } from './rpc.ts'
 import { checkThread, preflight, requireEvidence, withHistory } from './experiment-preflight.ts'
 import { checkWire, model, question, ready, reserveRehearsal, turnTimeout, type Lease } from './experiment-policy.ts'
-import { approveOffline, createRoot, disposeOffline, fingerprint, inspect, inspectRoot, prepareOffline,
-  redeem, revoke, type Ticket } from './authorization.ts'
+import { approveOffline, applicationStore, createRoot, fingerprint, inspect, inspectRoot, prepareOffline,
+  redeem, revoke, type Store, type Ticket } from './authorization.ts'
 import { fixture } from './fixtures/responses.ts'
 
 const peer = fileURLToPath(new URL('./fixtures/restart.ts', import.meta.url))
@@ -165,18 +165,18 @@ class Session {
 }
 export type Controlled = Session
 
-function accountForSubmissions(root: string, cwd: string, raw: Lease) {
+function accountForSubmissions(root: string, cwd: string, raw: Lease, store: Store, mode: string) {
   const scope = {
     version: 1, purpose: 'offline-rehearsal', scenario: 'restart-recall', provider: 'openai', auth: 'chatgpt',
     account: fingerprint(fixture.userId), workspace: fingerprint(fixture.workspace),
     executable: fingerprint(process.execPath), versionInfo: fingerprint(process.version),
-    arguments: fingerprint([peer]), environment: fingerprint('restricted-node'),
-    configuration: fingerprint([fixture, raw.policy.id]), directory: fingerprint([cwd, inspectRoot(root)]),
+    arguments: fingerprint([peer, mode]), environment: fingerprint('restricted-node'),
+    configuration: fingerprint([fixture, raw.policy]), directory: fingerprint([cwd, inspectRoot(root)]),
     permissions: fingerprint(['read-only','on-request','user',false]),
     model, effort: 'low', tier: 'default', submissions: 2, perTurnMs: turnTimeout, durationMs: raw.policy.durationMs,
     issued: raw.policy.issued, expires: raw.policy.expires,
   } as const
-  const ticket = prepareOffline(root, scope)
+  const ticket = prepareOffline(store, raw.policy.id, scope)
   approveOffline(ticket, scope, { purpose: scope.purpose, ...raw.policy.confirmations })
   const claim = redeem(ticket, scope)
   claim.activate()
@@ -193,7 +193,7 @@ function accountForSubmissions(root: string, cwd: string, raw: Lease) {
   return { ticket, lease, claim }
 }
 
-export async function rehearse(grant: unknown, fault: unknown = 'normal') {
+export async function rehearse(grant: unknown, fault: unknown = 'normal', testRoot?: string) {
   const result = { mode: 'OFFLINE', passed: false, attempts: 0, verified: 0, exited: 0, cleaned: false }
   let root: string | undefined
   let lease: Lease | undefined
@@ -208,7 +208,10 @@ export async function rehearse(grant: unknown, fault: unknown = 'normal') {
     rootId = inspectRoot(root)
     const cwd = join(root, 'empty')
     mkdirSync(cwd, { mode: 0o700 })
-    const accounted = accountForSubmissions(root, cwd, lease)
+    const identity = lease.policy.storeId
+    if (testRoot !== undefined) inspectRoot(testRoot)
+    const store = testRoot === undefined ? applicationStore(identity) : { root: testRoot, identity }
+    const accounted = accountForSubmissions(root, cwd, lease, store, mode)
     ticket = accounted.ticket
     lease = accounted.lease
     const marker = 'JARVIS-M0-TEST-' + randomBytes(8).toString('hex')
@@ -258,15 +261,18 @@ export async function rehearse(grant: unknown, fault: unknown = 'normal') {
   finally {
     result.attempts = lease?.attempts ?? 0
     lease?.retire()
+    if (ticket && !result.passed) {
+      try {
+        if (!['expired','invalidated','retired'].includes(inspect(ticket).state)) revoke(ticket)
+      } catch { /* Registration remains spent even when storage fails. */ }
+    }
     if (root) {
       try {
         requireEvidence(inspectRoot(root) === rootId)
-        if (ticket && !result.passed && !['expired','invalidated','retired'].includes(inspect(ticket).state)) revoke(ticket)
         const history = join(root, 'fixture-history.json')
         if (existsSync(history)) unlinkSync(history)
         rmdirSync(join(root, 'empty'))
-        if (ticket) disposeOffline(ticket)
-        else rmdirSync(root)
+        rmdirSync(root)
         result.cleaned = true
       } catch { result.passed = false }
     }

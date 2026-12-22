@@ -87,13 +87,23 @@ export class Rpc {
       this.child = spawn(file, args, { cwd, env, windowsHide: true })
     } catch { throw new RpcError('PROCESS_START_FAILED') }
     const child = this.child
-    this.closed = new Promise(resolve => child.once('close', () => resolve()))
     const disconnect = () => this.fail(new RpcError('SERVER_DISCONNECTED'))
-    child.once('error', () => this.fail(new RpcError(child.pid ? 'SERVER_DISCONNECTED' : 'PROCESS_START_FAILED')))
-    child.once('exit', (code, signal) => {
+    const startup = () => this.fail(new RpcError(child.pid ? 'SERVER_DISCONNECTED' : 'PROCESS_START_FAILED'))
+    const exit = (code: number | null, signal: NodeJS.Signals | null) => {
       if (!this.#closing || code !== 0 || signal) this.fail(new RpcError('PROCESS_EXITED'))
-    })
-    child.stdin.on('error', () => this.fail(new RpcError('WRITE_FAILED')))
+    }
+    const writeFailure = () => this.fail(new RpcError('WRITE_FAILED'))
+    this.closed = new Promise(resolve => child.once('close', () => {
+      // A failed spawn may emit error and close without ever emitting exit.
+      child.off('error', startup).off('exit', exit)
+      child.stdin.off('error', writeFailure)
+      child.stderr.off('error', disconnect)
+      child.stdout.off('error', disconnect)
+      resolve()
+    }))
+    child.once('error', startup)
+    child.once('exit', exit)
+    child.stdin.on('error', writeFailure)
     child.stderr.on('error', disconnect).resume()
     child.stdout.on('error', disconnect)
     const lines = this.#lines = createInterface({ input: child.stdout, crlfDelay: Infinity })

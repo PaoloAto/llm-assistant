@@ -25,7 +25,7 @@ export function liveReadiness() {
 
 const confirmation = z.literal(true)
 const rehearsal = z.strictObject({
-  mode: z.literal('offline-rehearsal'), id: z.uuid(), issued: z.int(), expires: z.int(),
+  mode: z.literal('offline-rehearsal'), id: z.uuid().toLowerCase(), storeId: z.string().regex(/^[a-f0-9]{64}$/), issued: z.int(), expires: z.int(),
   scenario: z.literal('restart-recall'), provider: z.literal('openai'), authentication: z.literal('chatgpt'),
   model: z.literal(model), effort: z.literal('low'), tier: z.literal('default'),
   workspace: z.literal('fixture-workspace'), directory: z.literal('fresh-temporary'),
@@ -41,7 +41,8 @@ const consumed = new Set<string>()
 const deny = (): never => { throw new RpcError('UNSUPPORTED_REQUEST') }
 
 // A single parent holds this lease across both children. A crash cannot result
-// in an automatic retry. The simulated grant registry is process-local.
+// in an automatic retry. This Set is only a fast local veto.
+// The session cannot open until durable registration in authorization.ts.
 export function reserveRehearsal(raw: unknown) {
   const p = validate(rehearsal, raw)
   const now = Date.now()
