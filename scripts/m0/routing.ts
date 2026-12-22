@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { RpcError, validate, type Rpc } from './rpc.ts'
 import { liveReadiness } from './experiment-policy.ts'
+import { nativeEnvironment } from './native.ts'
 import { isolationEvidence } from './experiment-preflight.ts'
 import { readAccount, usage } from './diagnostics.ts'
 import { configuration, describe, requirementsSchema, selected } from './provider.ts'
@@ -29,7 +30,10 @@ export async function routing(rpc: Pick<Rpc, 'call'>, clean: string, repository:
   return {
     account, temporary, repository: workspace,
     temporaryIsolation: isolationEvidence(raw),
-    experiment: liveReadiness(),
+    experiment: {
+      ...liveReadiness(), environmentOverridesDetected: !nativeEnvironment(keys),
+      workspaceIdentity: 'UNVERIFIED', applicableUsage: 'UNKNOWN_APPLICABILITY',
+    },
     directoryComparison: {
       sameSelectedSettings: same, sameOriginCategories: isDeepStrictEqual(temporary.origins, workspace.origins),
     },

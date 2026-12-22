@@ -2,6 +2,14 @@
 
 Use the official Codex App Server first. Preserve Codex-managed sign-in, refresh, sandbox and approvals. Do not silently substitute API authentication or another provider. Future Antigravity and Claude integrations require independent capability, permission and billing reviews.
 
+## Permanent cost policy
+
+Prioritize Codex with eligible ChatGPT Pro access, then Antigravity and Gemini with eligible Google AI Pro access. Claude Code remains optional and lowest priority. Access to Claude through another provider does not confer a Claude Code subscription. Evaluate each official interface and usage policy independently. A personal subscription and the active workspace may differ.
+
+Target NT$0 additional monthly subscriptions. Never automatically purchase credits, change plans, enable usage billing, accelerate service, substitute API keys, change providers or retry a costly operation. On exhaustion pause, explain the limit, show reset information where available and suggest permitted alternatives. Resume only under explicit approved policy.
+
+[The read-only native adapter](milestones/M0.3B.2.md) cannot execute model turns. A configured provider, available usage and successful sign-in are separate observations. No authoritative mapping of all relevant meters or strong workspace identifier was verified for the candidate experiment.
+
 ## Evidence boundaries
 
 | Observation | What it establishes | What remains open |

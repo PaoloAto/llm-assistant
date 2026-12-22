@@ -103,7 +103,9 @@ test('graceful idempotent shutdown', async t => {
   assert.equal(rpc.child.exitCode, 0)
 })
 test('startup failure', async t => {
-  const rpc = new Rpc('missing-jarvis-fixture-executable', [], process.cwd())
+  assert.throws(() => new Rpc('missing-jarvis-fixture-executable', [], process.cwd()), { code: 'PROCESS_START_FAILED' })
+  // Exercise the asynchronous spawn error separately using the allowed Node binary.
+  const rpc = new Rpc(process.execPath, ['-e',''], import.meta.filename)
   t.after(() => rpc.stop())
   await assert.rejects(rpc.call('a'), { code: 'PROCESS_START_FAILED' })
 })

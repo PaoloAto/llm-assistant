@@ -1,5 +1,5 @@
 // Offline child only. The peer owns the history, never the client.
-import { readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createInterface } from 'node:readline'
@@ -14,12 +14,29 @@ if (basename(cwd) !== 'empty' || !/^jarvis-m0-rehearsal-[A-Za-z0-9]{6}$/.test(ba
 const send = (value: object) => console.log(JSON.stringify(value))
 const history = '../fixture-history.json'
 const data = responses()
+let submitted = false
 let second = false
 let marker = ''
 let initialized = false
 let pending = false
 const lines = createInterface({ input: process.stdin })
-lines.on('close', () => { if (pending) process.exitCode = 7 })
+lines.on('close', () => {
+  if (pending || mode === 'late-exit') process.exitCode = 7
+  const params = { threadId, turnId: 'one', itemId: 'late' }
+  switch (mode) {
+    case 'late-command':
+    case 'late-file':
+      send({ method: 'item/started', params: { ...params, item: {
+        id: 'late', type: mode === 'late-command' ? 'commandExecution' : 'fileChange',
+      } } })
+      break
+    case 'late-approval': send({ id: 99, method: 'item/permissions/requestApproval', params }); break
+    case 'late-unknown': send({ id: 99, method: 'unsupported', params }); break
+    case 'late-terminal': send({ method: 'turn/completed', params }); break
+    case 'late-idle': send({ method: 'thread/status/changed', params: { threadId, status: { type: 'idle' } } }); break
+    case 'late-invalid': console.log('{'); break
+  }
+})
 lines.on('line', line => {
   const { id, method, params, result, error } = JSON.parse(line)
   const reply = (result: unknown) => send({ id, result })
@@ -33,6 +50,9 @@ lines.on('line', line => {
   if (method === 'initialize') return reply({ userAgent: 'offline' })
   if (method === 'initialized') { initialized = true; return }
   if (!initialized) process.exit(1)
+  if (mode === 'drift' && method === 'config/read' && !submitted && existsSync(history)) {
+    data['config/read'].config.features.shell_tool = true
+  }
   if (Object.hasOwn(data, method)) return reply(data[method as keyof typeof data])
   if (method === 'thread/turns/list') {
     if (!second || params.threadId !== threadId || params.itemsView !== 'full') process.exit(5)
@@ -57,6 +77,7 @@ lines.on('line', line => {
         historyMode: mode === 'legacy' ? 'legacy' : 'paginated', turns: [] } })
   }
   if (method !== 'turn/start' || params.threadId !== threadId || (second && line.includes(marker))) process.exit(4)
+  submitted = true
   if (mode === 'lost') process.exit(0)
   if (mode === 'error') return send({ id, error: { code: -1, message: 'PRIVATE_FIXTURE_TOKEN' } })
   const turnId = second && mode !== 'reused' ? 'two' : 'one'

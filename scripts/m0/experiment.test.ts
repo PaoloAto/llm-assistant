@@ -230,3 +230,27 @@ test('explicit default is ordinary and remains separate from optional priority a
   Object.assign(choice, { defaultServiceTier: undefined })
   await assert.rejects(preflight(fake(data), cwd, [], fixture))
 })
+
+for (const mode of ['late-command','late-file','late-approval','late-unknown','late-terminal','late-exit','late-invalid']) {
+  test('B1-02 veto ' + mode + ' before restart', async () => {
+    const r = await rehearse(grant(), mode)
+    assert.equal(r.passed, false)
+    assert.equal(r.attempts, 1)
+    assert.equal(r.cleaned, true)
+  })
+}
+test('B1-02 correlated idle status during both shutdowns is benign', async () => {
+  const r = await rehearse(grant(), 'late-idle')
+  assert.equal(r.passed, true)
+  assert.equal(r.exited, 2)
+  assert.equal(r.attempts, 2)
+})
+
+test('second process configuration drift prevents the follow-up submission', async () => {
+  const r = await rehearse(grant(), 'drift')
+  assert.equal(r.passed, false)
+  assert.equal(r.attempts, 1)
+  assert.equal(r.verified, 1)
+  assert.equal(r.exited, 2)
+  assert.equal(r.cleaned, true)
+})

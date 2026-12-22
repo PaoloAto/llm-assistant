@@ -1,6 +1,6 @@
 # JARVIS vision
 
-JARVIS is a personal command center for work across repositories, languages and tools. A developer should be able to analyze a project, refine a requirement with a planning assistant, approve a milestone, monitor implementation, verify changes, request an independent audit and carry the evidence into the next session. Project history should survive a change of AI provider.
+JARVIS is a single-user, local-first personal assistant and development command center for work across repositories, languages and tools. A developer should be able to analyze a project, refine a requirement with a planning assistant, approve a milestone, monitor implementation, verify changes, request an independent audit and carry the evidence into the next session. Project history should survive a change of AI provider.
 
 ## Product direction
 
@@ -11,11 +11,21 @@ JARVIS is a personal command center for work across repositories, languages and 
 5. Voice interaction adds local recognition where practical, spoken responses and explicit confirmation for consequential actions.
 6. Provider routing starts with manual selection. Future recommendations must respect capabilities, project permissions, usage and user preferences.
 
+## Permanent product requirements
+
+- One person controls local repositories, permissions, providers, projects and personal data. Prefer free local infrastructure. No mandatory hosting, multi-tenant accounts, payment processor or external knowledge service.
+- Target **NT$0 in additional monthly subscriptions**. Prefer existing eligible ChatGPT Pro and Google AI Pro access where supported. This is a cost objective. Never infer entitlement from a subscription label or incur extra charges automatically. See [provider policy](PROVIDER_STRATEGY.md).
+- M1 must start the available application in one terminal. After initial `pnpm install`, run `pnpm dev` for the first and every subsequent launch. Start the backend, migrate SQLite, start the browser client and provide an authenticated localhost URL. Discover providers, supported sign-in and metadata without inference, purchases or grants. Restore settings and available state. As later milestones land, restore projects, conversations and task state, connect the approved vault and start approved schedules. No fixed port or desktop packaging is required.
+- Central monitoring must reflect real events. Show live conversation output, agents, projects, milestones, task progress, logs, approvals, usage, schedules, notifications, errors, results and recovery actions. Never animate fabricated progress.
+- M5 requires a local **Obsidian Markdown vault** as the portable knowledge layer. No Sync, Publish or paid vector store is required. Support an inbox, personal profile, goals and routines, project requirements and architecture, audits, decisions, issues, handoffs, curated summaries, research, learning, skills, workflows, daily and weekly reports, travel, fitness and archives. Keep original sources, curated notes and generated material separate. Track provenance, timestamps, sources, commits and stale entries. Index and retrieve only authorized context. Verify generated summaries, scope transfers to the task and require controlled edits. A note cannot grant permission.
+- SQLite is the operational store for settings, providers, project registrations, conversations and thread links, tasks, workflows, attempts, approvals, permissions, execution history, usage, schedules, notifications and search indexes. The disposable M0 authorization database is separate.
+- Scheduled and event-triggered workflows must have permissions, time zones, budgets, duplicate and missed-run handling, retry limits, notifications, failure reports and history. Local scheduling requires a running host and services. Example workflows include repository reviews, tests, knowledge updates, personal briefings, calendar reminders, travel alerts and training summaries. Each integration needs independent authorization.
+
 ## Proposed architecture
 
 A React and TypeScript browser client would use an authenticated localhost session and WebSockets to a Node and Fastify backend. The backend would own agent processes, validation, normalized events, approvals, Git and project isolation. SQLite with Drizzle and FTS5 would complement the external knowledge vault. Separate tasks, conversations, provider threads and individual execution attempts. Projects may span repositories and technology stacks. Keep private runtime storage outside this public repository.
 
-Codex comes first through official App Server and managed ChatGPT sign-in. Local process management still permits cloud inference and data transmission. Show users what will leave the workspace. Never silently substitute usage-based credentials. Evaluate Antigravity CLI second and Claude Code later under their then-current terms. Use optional capability declarations and independent checks of execution results.
+Codex comes first through official App Server and managed ChatGPT sign-in. Local process management still permits cloud inference and data transmission. Show users what will leave the workspace. Never silently substitute usage-based credentials. Evaluate Antigravity and Gemini second and optional Claude Code last under their then-current terms. Use optional capability declarations and independent checks of execution results.
 
 ## Planned skills
 

@@ -1,14 +1,11 @@
 # Current state
 
-**[M0.3B.1](milestones/M0.3B.md) is an offline-only checkpoint pending independent code review.** M0.3B remains incomplete. [M0.3A and M0.3A.H1](milestones/M0.3A.md) were independently accepted. The baseline at `f6f7bac` includes both H1 lifecycle corrections.
+**[M0.3B.2](milestones/M0.3B.2.md) awaits independent review.** M0.3B as a whole remains incomplete. [M0.3A and H1](milestones/M0.3A.md) and the [M0.3B.1 offline checkpoint](milestones/M0.3B.md) were independently accepted. The starting commit was e33759b.
 
-- Two local Node peers simulate a provider restart. The rehearsal checks authorization, exact serialized requests, attempt accounting, denial, streaming, history and recall. It cannot launch an authenticated conversation.
-- All 132 accepted tests and 35 new tests passed. Strict TypeScript checking, the 15 focused H1 cases and two complete runs of 167 tests passed with no failures or skips. No additional Node or Codex processes or test directories remained.
-- Five read-only probes succeeded. They demonstrated authenticated diagnostics, configuration and model discovery, and usage reporting. **Zero live model turns were submitted.** The probes establish neither subscription coverage nor permission to spend.
+- B1-01 and B1-02 were reproduced and corrected. Execution preflight rejects incomplete applicable usage and unknown meter mappings. Shutdown monitoring remains active through process close.
+- The fixed Node rehearsal debits a temporary SQLite ledger before each simulated submission. Concurrency, forced parent crashes, ambiguous attempts, process restart, history association and terminal evidence were tested offline.
+- The native adapter owns read-only diagnostic connections. It cannot create or resume provider threads or submit prompts. No live grant issuer exists. **Zero live model submissions.**
+- Baseline 167 tests. Strict TypeScript, 126 focused cases, 15 focused H1 cases and two full runs of 226 tests passed. No failures, skips, cancellations or additional processes or test directories after verification.
+- Five native probes succeeded. ChatGPT authentication, standard provider configuration, model visibility and ordinary usage were observable. Human confirmation and actual live behavior remain unverified.
 
-## Next boundary
-
-Stop for independent review of M0.3B.1. Only delivery of this offline checkpoint is authorized. See the [M0 matrix](milestones/M0.md).
-
-- **M0.3B.2 is pending.** The native authenticated adapter, durable single-use authorization and verified tool isolation remain outstanding. Keep native diagnostics read-only.
-- **M0.3B.3 is blocked.** Require separate authorization after native safeguards, normal-route equivalence, intended workspace, model entitlement and [billing conditions](PROVIDER_STRATEGY.md#private-verification-before-any-live-test) are verified. Real streaming, restart, recall and post-run usage remain untested.
+Stop for independent review. M0.3B.3 is blocked on enforceable native isolation, protected native approval, account and strong workspace binding, verified normal route, applicable meter evidence, entitlement, [billing confirmation](PROVIDER_STRATEGY.md#private-verification-before-any-live-test) and explicit permission. No later milestone is authorized. See the [M0 matrix](milestones/M0.md), [vision](VISION.md) and [roadmap](ROADMAP.md).

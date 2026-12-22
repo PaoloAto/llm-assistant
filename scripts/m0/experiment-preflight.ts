@@ -1,7 +1,8 @@
 import { z } from 'zod'
-import { models, usage } from './diagnostics.ts'
+import { executionUsage, models, type MeterScope } from './diagnostics.ts'
 import { configuration, describe, requirementsSchema } from './provider.ts'
 import { validate, type Rpc } from './rpc.ts'
+import { nativeEnvironment } from './native.ts'
 import { model } from './experiment-policy.ts'
 
 export function requireEvidence(ok: unknown): asserts ok {
@@ -19,25 +20,27 @@ const settings = z.object({ config: z.object({
   service_tier: ordinary, model_reasoning_effort: z.literal('low'), model: z.literal(model),
   sandbox_mode: z.literal('read-only'), approval_policy: z.literal('on-request'),
   approvals_reviewer: z.literal('user'), web_search: z.literal('disabled'),
-  features: z.object({
+  features: z.strictObject({
     shell_tool: z.literal(false), unified_exec: z.literal(false), apps: z.literal(false),
     hooks: z.literal(false), plugins: z.literal(false), image_generation: z.literal(false),
     memories: z.literal(false), multi_agent_v2: z.literal(false),
   }),
-  mcp_servers: z.strictObject({}), instructions: z.null(), developer_instructions: z.null(),
+  mcp_servers: z.strictObject({}), hooks: z.strictObject({}).optional(), plugins: z.strictObject({}).optional(),
+  skills: z.strictObject({}).optional(), model_instructions_file: z.null().optional(),
+  instructions: z.null(), developer_instructions: z.null(),
 }) })
 
 // These are necessary conditions only. This protocol does not attest absence
 // of all built-in tools, personal context, internal retries or credit fallback.
 export async function preflight(client: Pick<Rpc, 'call'>, cwd: string, keys: string[], expected: {
-  userId: string, workspace: string, plan: string, endpoint: string,
+  userId: string, workspace: string, plan: string, endpoint: string, meters?: MeterScope,
 }) {
   const raw = await client.call('config/read', { cwd, includeLayers: true })
   validate(settings, raw)
   const config = validate(configuration, raw)
   const { requirements } = validate(requirementsSchema, await client.call('configRequirements/read'))
   const route = describe(config, requirements, keys)
-  requireEvidence(!requirements && !route.policy.restricted && !route.policy.workspacePinned
+  requireEvidence(nativeEnvironment(keys) && !requirements && !route.policy.restricted && !route.policy.workspacePinned
     && route.environment.filterEffect === 'NO_MATCHES' && !route.environment.codexHomePresent
     && route.provider.label === 'openai' && route.provider.classification === 'STANDARD_OPENAI'
     && route.endpoints.chatgpt === 'OFFICIAL_CHATGPT' && config.config.chatgpt_base_url === expected.endpoint
@@ -50,13 +53,8 @@ export async function preflight(client: Pick<Rpc, 'call'>, cwd: string, keys: st
   requireEvidence(choices.length === 1 && selected?.model === model && selected.hidden === false
     && selected.supportedReasoningEfforts.includes('low') && selected.inputModalities.includes('text')
     && ordinary.safeParse(selected.defaultServiceTier).success && selected.serviceTiers !== undefined)
-  const limits = await usage(client)
-  requireEvidence(limits.ordinaryUsageAllowed === true && limits.single && limits.single.windows.length > 0)
-  for (const bucket of [limits.single, ...limits.buckets]) {
-    requireEvidence(bucket.spendControlReached === false && bucket.limitReached === false
-      && bucket.windows.every(w => w.usedPercent < 100) && bucket.individualLimit?.remainingPercent !== 0
-      && bucket.credits?.hasCredits === false && bucket.credits.unlimited === false)
-  }
+  const rawUsage = await client.call('account/rateLimits/read')
+  requireEvidence(executionUsage(rawUsage, model, expected.meters) === 'AVAILABLE')
 }
 
 const effective = z.object({

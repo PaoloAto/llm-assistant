@@ -1,6 +1,7 @@
 import { model } from '../experiment-policy.ts'
 
 export const fixture = { userId: 'fixture-user', workspace: 'fixture-workspace',
+  meters: { model, required: ['fixture-meter'], unrelated: [] },
   plan: 'fixture-plan', endpoint: 'https://chatgpt.com/fixture' }
 
 export function responses() {
@@ -21,7 +22,7 @@ export function responses() {
       displayName: 'Fixture', inputModalities: ['text'], defaultServiceTier: null, serviceTiers: [],
       defaultReasoningEffort: 'low', supportedReasoningEfforts: [{ reasoningEffort: 'low' }] }], nextCursor: null },
     'account/rateLimits/read': { ordinaryUsageAllowed: true,
-      rateLimits: { primary: { usedPercent: 1 }, rateLimitReachedType: null, spendControlReached: false,
+      rateLimits: { limitId: 'fixture-meter', primary: { usedPercent: 1 }, rateLimitReachedType: null, spendControlReached: false,
         credits: { hasCredits: false, unlimited: false } } },
   }
 }

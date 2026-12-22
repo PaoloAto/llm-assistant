@@ -1,18 +1,20 @@
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmdirSync, unlinkSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { existsSync, mkdirSync, readdirSync, realpathSync, rmdirSync, unlinkSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 import type { ConversationEvent, Turn } from './conversation.ts'
 import { Rpc, validate, type Event } from './rpc.ts'
 import { checkThread, preflight, requireEvidence, withHistory } from './experiment-preflight.ts'
 import { checkWire, model, question, ready, reserveRehearsal, turnTimeout, type Lease } from './experiment-policy.ts'
+import { approveOffline, createRoot, disposeOffline, fingerprint, inspect, inspectRoot, prepareOffline,
+  redeem, revoke, type Ticket } from './authorization.ts'
 import { fixture } from './fixtures/responses.ts'
 
 const peer = fileURLToPath(new URL('./fixtures/restart.ts', import.meta.url))
 const cases = z.enum(['normal','legacy','lost','error','approval','permission','unknown','tool','retry',
-  'premium','network','cursor','replacement','history','reused','wrong','no-stream','no-completion'])
+  'premium','network','cursor','replacement','history','reused','wrong','no-stream','no-completion',
+  'drift','late-command','late-file','late-approval','late-unknown','late-idle','late-terminal','late-exit','late-invalid'])
 const issued = new WeakSet<object>()
 export function isControlled(port: unknown): port is Controlled {
   return typeof port === 'object' && port !== null && issued.has(port)
@@ -157,37 +159,63 @@ class Session {
     clearTimeout(this.#timer)
     issued.delete(this)
     this.onEvent = this.onFailure = undefined
-    this.#rpc.onEvent = this.#rpc.onDiagnostic = this.#rpc.onFailure = () => {}
-    await this.#rpc.stop()
-    requireEvidence(this.clean)
+    await this.#rpc.stop(this.#opened)
+    requireEvidence(this.clean && !this.#rpc.monitoring && !this.#rpc.shutdownFailure && !this.#failed)
   }
 }
 export type Controlled = Session
 
-function workspace() {
-  const tmp = realpathSync(tmpdir())
-  for (let dir = tmp; ; dir = dirname(dir)) {
-    requireEvidence(!existsSync(join(dir, '.git')))
-    if (dirname(dir) === dir) break
+function accountForSubmissions(root: string, cwd: string, raw: Lease) {
+  const scope = {
+    version: 1, purpose: 'offline-rehearsal', scenario: 'restart-recall', provider: 'openai', auth: 'chatgpt',
+    account: fingerprint(fixture.userId), workspace: fingerprint(fixture.workspace),
+    executable: fingerprint(process.execPath), versionInfo: fingerprint(process.version),
+    arguments: fingerprint([peer]), environment: fingerprint('restricted-node'),
+    configuration: fingerprint([fixture, raw.policy.id]), directory: fingerprint([cwd, inspectRoot(root)]),
+    permissions: fingerprint(['read-only','on-request','user',false]),
+    model, effort: 'low', tier: 'default', submissions: 2, perTurnMs: turnTimeout, durationMs: raw.policy.durationMs,
+    issued: raw.policy.issued, expires: raw.policy.expires,
+  } as const
+  const ticket = prepareOffline(root, scope)
+  approveOffline(ticket, scope, { purpose: scope.purpose, ...raw.policy.confirmations })
+  const claim = redeem(ticket, scope)
+  claim.activate()
+  const lease: Lease = {
+    ...raw,
+    get attempts() { return raw.attempts },
+    debit(index: number) {
+      raw.debit(index)
+      // Synchronous commit must succeed before control returns to Rpc.send.
+      claim.debit(index)
+      raw.check()
+    },
   }
-  return mkdtempSync(join(tmp, 'jarvis-m0-rehearsal-'))
+  return { ticket, lease, claim }
 }
 
 export async function rehearse(grant: unknown, fault: unknown = 'normal') {
   const result = { mode: 'OFFLINE', passed: false, attempts: 0, verified: 0, exited: 0, cleaned: false }
   let root: string | undefined
   let lease: Lease | undefined
+  let ticket: Ticket | undefined
+  let rootId: string | undefined
   try {
     const mode = validate(cases, fault)
     lease = reserveRehearsal(grant)
     const deadline = performance.now() + lease.remaining
     const { Conversation } = await import('./conversation.ts')
-    root = workspace()
+    root = createRoot()
+    rootId = inspectRoot(root)
     const cwd = join(root, 'empty')
-    mkdirSync(cwd)
+    mkdirSync(cwd, { mode: 0o700 })
+    const accounted = accountForSubmissions(root, cwd, lease)
+    ticket = accounted.ticket
+    lease = accounted.lease
     const marker = 'JARVIS-M0-TEST-' + randomBytes(8).toString('hex')
     let prior: { saved: string, thread: string, logical: string, turn: string, item: string, pid: number } | undefined
     for (const index of [0, 1]) {
+      const current = inspect(ticket)
+      requireEvidence(current.state === 'active' && current.attempts === index)
       requireEvidence(realpathSync(cwd) === cwd && !readdirSync(cwd).length)
       const session = new Session(lease, index, cwd, marker, mode, deadline, prior?.thread)
       try {
@@ -218,11 +246,13 @@ export async function rehearse(grant: unknown, fault: unknown = 'normal') {
           await engine.close()
         }
       } finally {
-        await session.stop()
-        if (session.clean) result.exited++
+        try { await session.stop() }
+        finally { if (session.clean) result.exited++ }
       }
     }
     lease.check()
+    accounted.claim.retire()
+    requireEvidence(inspect(ticket).state === 'retired')
     result.passed = result.exited === 2 && result.verified === 2 && lease.attempts === 2
   } catch { result.passed = false }
   finally {
@@ -230,10 +260,13 @@ export async function rehearse(grant: unknown, fault: unknown = 'normal') {
     lease?.retire()
     if (root) {
       try {
+        requireEvidence(inspectRoot(root) === rootId)
+        if (ticket && !result.passed && !['expired','invalidated','retired'].includes(inspect(ticket).state)) revoke(ticket)
         const history = join(root, 'fixture-history.json')
         if (existsSync(history)) unlinkSync(history)
         rmdirSync(join(root, 'empty'))
-        rmdirSync(root)
+        if (ticket) disposeOffline(ticket)
+        else rmdirSync(root)
         result.cleaned = true
       } catch { result.passed = false }
     }

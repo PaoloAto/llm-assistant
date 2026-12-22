@@ -17,6 +17,7 @@ export function question(index: number, marker: string) {
 // setting or combination of simulated answers can satisfy the native gate.
 export function liveReadiness() {
   return { authorized: false, blockers: [
+    'NATIVE_ACTIVATION_DISABLED', 'WORKSPACE_ID_UNVERIFIED', 'METER_SCOPE_UNKNOWN',
     'NO_VERIFIED_TOOL_ISOLATION', 'NORMAL_ROUTE_UNVERIFIED', 'WORKSPACE_UNCONFIRMED',
     'ENTITLEMENT_UNCONFIRMED', 'BILLING_UNCONFIRMED', 'NO_LIVE_AUTHORIZATION',
   ] }
@@ -50,6 +51,7 @@ export function reserveRehearsal(raw: unknown) {
   let attempts = 0
   let retired = false
   return Object.freeze({
+    policy: p,
     get attempts() { return attempts },
     check() {
       if (retired || Date.now() < now || Date.now() >= p.expires || performance.now() - start >= duration) deny()

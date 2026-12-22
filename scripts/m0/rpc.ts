@@ -1,4 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { takeDiagnosticLaunch } from './native.ts'
 import { createInterface } from 'node:readline'
 import { z } from 'zod'
 
@@ -20,7 +21,7 @@ type Code = 'INVALID_JSON' | 'INVALID_ENVELOPE' | 'INVALID_RESPONSE' | 'INVALID_
   | 'INVALID_SERVER_REQUEST' | 'UNSUPPORTED_REQUEST' | 'UNKNOWN_RESPONSE_ID'
   | 'REQUEST_TIMEOUT' | 'SERVER_DISCONNECTED' | 'PROCESS_START_FAILED' | 'PROCESS_EXITED'
   | 'PROTOCOL_VALIDATION_FAILED' | 'PROVIDER_ERROR' | 'HANDLER_FAILED' | 'WRITE_FAILED'
-  | 'SHUTDOWN_TIMEOUT'
+  | 'SHUTDOWN_TIMEOUT' | 'UNSAFE_SHUTDOWN'
 
 export class RpcError extends Error {
   readonly code: Code
@@ -47,12 +48,22 @@ const diagnosticMethods = new Set([
   'account/read', 'account/rateLimits/read', 'model/list',
 ])
 
+function isIdleStatus(value: unknown, threadId: string) {
+  return z.strictObject({
+    threadId: z.literal(threadId), status: z.strictObject({ type: z.literal('idle') }),
+  }).safeParse(value).success
+}
+
 export class Rpc {
   readonly #diagnostic: boolean
   readonly #restrict?: (message: unknown) => void
   readonly child: ChildProcessWithoutNullStreams
   readonly pending = new Map<number, PromiseWithResolvers<unknown>>()
   private next = 0
+  #closing = false
+  #shutdownFailure?: RpcError
+  #thread?: string
+  readonly #lines: ReturnType<typeof createInterface>
   private stopping?: Promise<void>
   failure?: Error
   onEvent: (event: Event) => void = () => {}
@@ -61,6 +72,7 @@ export class Rpc {
   readonly closed: Promise<void>
 
   constructor(file: string, args: string[], cwd: string, restrict?: (message: unknown) => void) {
+    if (file !== process.execPath && !takeDiagnosticLaunch(args)) throw new RpcError('PROCESS_START_FAILED')
     this.#restrict = restrict
     this.#diagnostic = args.includes('app-server')
     // The restricted Node fixture needs a temp root, never ambient credentials,
@@ -78,16 +90,29 @@ export class Rpc {
     this.closed = new Promise(resolve => child.once('close', () => resolve()))
     const disconnect = () => this.fail(new RpcError('SERVER_DISCONNECTED'))
     child.once('error', () => this.fail(new RpcError(child.pid ? 'SERVER_DISCONNECTED' : 'PROCESS_START_FAILED')))
-    child.once('exit', () => this.fail(new RpcError('PROCESS_EXITED')))
+    child.once('exit', (code, signal) => {
+      if (!this.#closing || code !== 0 || signal) this.fail(new RpcError('PROCESS_EXITED'))
+    })
     child.stdin.on('error', () => this.fail(new RpcError('WRITE_FAILED')))
     child.stderr.on('error', disconnect).resume()
     child.stdout.on('error', disconnect)
-    const lines = createInterface({ input: child.stdout, crlfDelay: Infinity })
+    const lines = this.#lines = createInterface({ input: child.stdout, crlfDelay: Infinity })
     lines.on('error', disconnect).on('close', () => {
       // stdout can close before the process exit event.
-      setImmediate(() => child.exitCode === null ? disconnect() : this.fail(new RpcError('PROCESS_EXITED')))
+      if (!this.#closing) this.fail(new RpcError(child.exitCode === null ? 'SERVER_DISCONNECTED' : 'PROCESS_EXITED'))
     }).on('line', line => {
-      if (this.failure) return
+      // EOF on stdin does not imply EOF on stdout. Keep parsing until child
+      // close, even after a previous failure, without dispatch or new writes.
+      if (this.#closing || this.failure) {
+        try {
+          const late = JSON.parse(line)
+          const safe = envelope.safeParse(late)
+          if (!this.#thread || !safe.success || 'id' in late || 'result' in late || 'error' in late
+            || safe.data.method !== 'thread/status/changed'
+            || !isIdleStatus(late.params, this.#thread)) this.#unsafe()
+        } catch { this.#unsafe() }
+        return
+      }
       let value: unknown
       try { value = JSON.parse(line) }
       catch { this.fail(new RpcError('INVALID_JSON')); return }
@@ -98,7 +123,13 @@ export class Rpc {
     })
   }
 
+  #unsafe() { this.#shutdownFailure ??= new RpcError('UNSAFE_SHUTDOWN') }
+
+  get shutdownFailure() { return this.#shutdownFailure }
+  get monitoring() { return this.#lines.listenerCount('line') !== 0 }
+
   fail(error: Error) {
+    if (this.#closing) { this.#unsafe(); return }
     if (this.failure) return
     this.failure = error
     for (const waiter of this.pending.values()) waiter.reject(error)
@@ -107,6 +138,7 @@ export class Rpc {
   }
 
   send(value: unknown) {
+    if (this.#closing) throw new RpcError('SERVER_DISCONNECTED')
     if (this.failure) throw this.failure
     const line = JSON.stringify(value)
     if (this.#diagnostic) {
@@ -133,6 +165,7 @@ export class Rpc {
   }
 
   async call(method: string, params: object = {}, timeout = 30000) {
+    if (this.#closing) throw new RpcError('SERVER_DISCONNECTED')
     if (this.failure) throw this.failure
     const id = ++this.next
     const waiter = Promise.withResolvers<unknown>()
@@ -187,14 +220,22 @@ export class Rpc {
     else waiter.resolve(m.result)
   }
 
-  stop() {
-    return this.stopping ??= this.shutdown()
+  stop(threadId?: string) {
+    if (this.stopping) return this.stopping
+    this.#closing = true
+    this.#thread = threadId
+    for (const waiter of this.pending.values()) waiter.reject(new RpcError('SERVER_DISCONNECTED'))
+    this.pending.clear()
+    this.onEvent = this.onDiagnostic = this.onFailure = () => {}
+    return this.stopping = this.shutdown()
   }
 
   private async shutdown() {
-    this.fail(new RpcError('SERVER_DISCONNECTED'))
     this.child.stdin.end()
-    const kill = setTimeout(() => this.child.kill('SIGKILL'), 2500)
+    const kill = setTimeout(() => {
+      this.#shutdownFailure ??= new RpcError('SHUTDOWN_TIMEOUT')
+      try { this.child.kill('SIGKILL') } catch { this.#unsafe() }
+    }, 2500)
     let deadline: NodeJS.Timeout | undefined
     try {
       await Promise.race([this.closed, new Promise<never>((_, reject) => {
@@ -203,10 +244,14 @@ export class Rpc {
           this.child.stderr.destroy()
           this.child.stdin.destroy()
           this.child.unref()
-          reject(new RpcError('SHUTDOWN_TIMEOUT'))
+          this.#shutdownFailure ??= new RpcError('SHUTDOWN_TIMEOUT')
+          reject(this.#shutdownFailure)
         }, 5000)
       })])
+      if (this.#shutdownFailure && this.#restrict) throw this.#shutdownFailure
     } finally {
+      this.#lines.removeAllListeners()
+      this.#thread = undefined
       clearTimeout(kill)
       clearTimeout(deadline)
     }

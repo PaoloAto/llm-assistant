@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { RpcError, validate, type Rpc } from './rpc.ts'
 
@@ -128,4 +129,43 @@ export async function usage(rpc: Client) {
     ordinaryUsageAllowed: data.ordinaryUsageAllowed ?? null, single, buckets,
     billingSafety: 'UNVERIFIED',
   }
+}
+
+// Never infer bucket applicability from a name, visible model or normalModelSlug.
+// Only a fixture supplies a known mapping today. No native mapping is attested.
+export type MeterScope = { model: string, required: string[], unrelated: string[] }
+const strictSnapshot = snapshot.extend({ limitId: key, normalModelSlug: key.nullish() })
+export function executionUsage(raw: unknown, selected: string, scope?: MeterScope) {
+  const data = usageSchema.safeParse(raw)
+  if (!data.success || !data.data.rateLimits) return 'INCOMPLETE'
+  if (!scope || scope.model !== selected || !scope.required.length
+    || scope.unrelated.some(id => scope.required.includes(id))) return 'UNKNOWN_APPLICABILITY'
+  const { rateLimits, ordinaryUsageAllowed } = data.data
+  if (ordinaryUsageAllowed !== true) return ordinaryUsageAllowed === false ? 'EXHAUSTED' : 'INCOMPLETE'
+  const primary = strictSnapshot.safeParse(rateLimits)
+  if (!primary.success || !scope.required.includes(primary.data.limitId)) return 'UNKNOWN_APPLICABILITY'
+  const seen = new Set<string>()
+  // Read original map entries, including nulls and keys a schema projection might omit.
+  const map = (raw as Record<string, unknown>).rateLimitsByLimitId
+  const entries: [string, unknown][] = [[primary.data.limitId, rateLimits], ...Object.entries(map ?? {})]
+  for (const [id, value] of entries) {
+    if (scope.unrelated.includes(id)) {
+      if (value && (value as Record<string, unknown>).limitId !== id) return 'CONFLICT'
+      continue
+    }
+    if (value == null) return 'INCOMPLETE'
+    if (!scope.required.includes(id)) return 'UNKNOWN_APPLICABILITY'
+    const parsed = strictSnapshot.safeParse(value)
+    if (!parsed.success) return 'INCOMPLETE'
+    const b = parsed.data
+    if (b.limitId !== id || (seen.has(id) && !isDeepStrictEqual(primary.data, b))) return 'CONFLICT'
+    seen.add(id)
+    const windows = [b.primary, b.secondary].filter(w => w != null)
+    if (!windows.length || b.spendControlReached == null || b.rateLimitReachedType === undefined
+      || !b.credits) return 'INCOMPLETE'
+    if (b.spendControlReached || b.individualLimit?.remainingPercent === 0) return 'SPEND_BLOCKED'
+    if (b.credits.hasCredits || b.credits.unlimited) return 'CREDIT_EXPOSURE'
+    if (b.rateLimitReachedType || summarize(b).windows.some(w => w.usedPercent >= 100)) return 'EXHAUSTED'
+  }
+  return scope.required.every(id => seen.has(id)) ? 'AVAILABLE' : 'INCOMPLETE'
 }

@@ -1,0 +1,151 @@
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { closeSync, existsSync, fstatSync, lstatSync, mkdtempSync, openSync, readSync, realpathSync, rmdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { delimiter, isAbsolute, join, normalize } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
+import { z } from 'zod'
+import { Rpc, RpcError, filteredVariable, validate } from './rpc.ts'
+
+const windows = process.platform === 'win32'
+function find(names: string[]) {
+  return (process.env.PATH ?? '').split(delimiter).filter(isAbsolute)
+    .flatMap(dir => names.map(name => join(dir, name))).find(existsSync)
+}
+export function agyPresent() {
+  return !!find(windows ? ['agy.exe','agy.cmd','agy.ps1'] : ['agy'])
+}
+const args = Object.freeze(['app-server','--stdio'])
+const version = 'codex-cli 0.179.0'
+function requireMatch(ok: unknown): asserts ok {
+  if (!ok) throw new RpcError('PROTOCOL_VALIDATION_FAILED')
+}
+
+// Diagnostic discovery trusts the installed CLI on the user's PATH as
+// before. Recheck content, resolved path and file identity across version
+// detection and spawn. This cannot make pathname-based spawn atomic.
+function discover() {
+  const path = find(windows ? ['codex.exe',
+    'node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe'
+  ] : ['codex'])
+  if (!path) throw new RpcError('PROCESS_START_FAILED')
+  const resolved = realpathSync(path)
+  const file = openSync(resolved, 'r')
+  try {
+    const before = fstatSync(file, { bigint: true })
+    requireMatch(before.isFile() && before.size > 0n && before.size < 1024n ** 3n)
+    const digest = createHash('sha256')
+    const buffer = Buffer.alloc(1024 * 1024)
+    let count = 0
+    while (count < Number(before.size)) {
+      const length = readSync(file, buffer, 0, buffer.length, null)
+      requireMatch(length > 0)
+      digest.update(buffer.subarray(0, length))
+      count += length
+    }
+    const after = lstatSync(resolved, { bigint: true })
+    requireMatch(count === Number(before.size) && before.dev === after.dev && before.ino === after.ino
+      && before.mtimeNs === after.mtimeNs && before.size === after.size && after.isFile())
+    return { path: normalize(path), resolved, fileId: [after.dev,after.ino,after.birthtimeNs].join('/'),
+      digest: digest.digest('hex') }
+  } finally { closeSync(file) }
+}
+
+const executable = z.strictObject({
+  path: z.string().min(1), resolved: z.string().min(1), digest: z.string().regex(/^[a-f0-9]{64}$/),
+  fileId: z.string().min(1),
+})
+// A comparison only. Passing this check never issues an execution capability.
+export function checkLaunch(expected: unknown, observed: unknown, cli: string, argv: readonly string[]) {
+  requireMatch(isDeepStrictEqual(validate(executable, expected), validate(executable, observed))
+    && cli === version && isDeepStrictEqual(argv, args))
+}
+
+const hello = { clientInfo: { name: 'jarvis_m0', title: 'JARVIS', version: '0.0.1' }, capabilities: null }
+const page = z.strictObject({ limit: z.literal(5), cursor: z.string().min(1).optional(), includeHidden: z.literal(false) })
+const request = z.strictObject({ id: z.int().positive(), method: z.string(), params: z.record(z.string(), z.unknown()) })
+export function diagnosticWire(value: unknown, cwd: string, repository: string) {
+  if (isDeepStrictEqual(value, { method: 'initialized' })) return
+  const parsed = validate(request, value)
+  requireMatch(isDeepStrictEqual(parsed, value))
+  const { method, params } = parsed
+  const exact = (p: object) => isDeepStrictEqual(params, p)
+  switch (method) {
+    case 'initialize': return requireMatch(exact(hello))
+    case 'account/read': return requireMatch(exact({ refreshToken: false }))
+    case 'account/rateLimits/read':
+    case 'configRequirements/read': return requireMatch(exact({}))
+    case 'model/list': return requireMatch(page.safeParse(params).success)
+    case 'config/read': return requireMatch(exact({ includeLayers: false }) || exact({ includeLayers: true })
+      || [cwd,repository].some(dir => exact({ includeLayers: true, cwd: dir })))
+    default: throw new RpcError('UNSUPPORTED_REQUEST')
+  }
+}
+
+export function nativeEnvironment(keys: string[]) {
+  return !keys.some(k => filteredVariable(k) ||
+    /^(CODEX_HOME|CODEX_CONFIG|CHATGPT_BASE_URL|HTTP_PROXY|HTTPS_PROXY|ALL_PROXY|NODE_OPTIONS|SSL_CERT_FILE|NODE_EXTRA_CA_CERTS)$/i.test(k))
+}
+
+// Only this module can mint the exact argument object for a non-Node child.
+// Taking it is synchronous, single-use and does not enable any new method.
+const launches = new WeakSet<string[]>()
+export function takeDiagnosticLaunch(argv: string[]) {
+  return launches.delete(argv)
+}
+
+// No injected executable, session, transport or grant. Expose only the
+// read-only facade. It is neither a controlled nor a synthetic conversation.
+export function openDiagnostics() {
+  requireMatch(arguments.length === 0)
+  const pin = discover()
+  const cli = execFileSync(pin.resolved, ['--version'], {
+    encoding: 'utf8', stdio: ['ignore','pipe','ignore'], timeout: 10000, windowsHide: true,
+  }).trim()
+  checkLaunch(pin, discover(), cli, args)
+  const repository = process.cwd()
+  const cwd = mkdtempSync(join(realpathSync(tmpdir()), 'jarvis-m0-'))
+  let rpc: Rpc
+  try {
+    const argv = [...args]
+    launches.add(argv)
+    rpc = new Rpc(pin.resolved, argv, cwd, value => diagnosticWire(value, cwd, repository))
+  } catch (e) {
+    rmdirSync(cwd)
+    throw e
+  }
+  let closing: Promise<void> | undefined
+  let initialized = false
+  let started = false
+  let user: string | undefined
+  let identityReported = false
+  return Object.freeze({
+    cwd, cli,
+    async initialize() {
+      requireMatch(!started && !closing)
+      started = true
+      checkLaunch(pin, discover(), cli, args)
+      validate(z.object({ userAgent: z.string().min(1) }), await rpc.call('initialize', hello))
+      rpc.send({ method: 'initialized' })
+      initialized = true
+    },
+    async call(method: string, params?: object) {
+      requireMatch(initialized && !closing && method !== 'initialize' && method !== 'initialized')
+      const result = await rpc.call(method, params)
+      if (method === 'account/read') {
+        const identity = validate(z.object({ userId: z.string().min(1).nullish() }), result)
+        const current = identity.userId ? createHash('sha256').update(identity.userId).digest('hex') : undefined
+        requireMatch(!identityReported || current === user)
+        user = current
+        identityReported = true
+      }
+      return result
+    },
+    get failure() { return rpc.failure },
+    get identityAvailable() { return !!user },
+    abort() { rpc.fail(new RpcError('SERVER_DISCONNECTED')); rpc.child.kill() },
+    stop() {
+      return closing ??= rpc.stop().finally(() => { user = undefined; rmdirSync(cwd) })
+    },
+  })
+}
