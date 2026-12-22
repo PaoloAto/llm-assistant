@@ -255,15 +255,18 @@ function access(ticket: Ticket, change?: (row: RecordState, now: number) => void
       row.updated = now
       write(db, row)
     }
-    return { state: row.state, attempts: row.attempts, deadline: row.deadline }
+    return { state: row.state, attempts: row.attempts, deadline: row.deadline, confirmation: row.confirmation }
   })
   // Commit expiry before denying the operation.
   if (change) requireValid(result.state !== 'expired')
   if (change && result.state !== 'invalidated') requireValid(Date.now() < result.deadline)
-  return { state: result.state, attempts: result.attempts }
+  return { state: result.state, attempts: result.attempts, confirmation: result.confirmation }
 }
 
-export function inspect(ticket: Ticket) { return access(ticket) }
+export function inspect(ticket: Ticket) {
+  const { state, attempts } = access(ticket)
+  return { state, attempts }
+}
 export function approveOffline(ticket: Ticket, scope: Binding, confirmation: unknown) {
   const verified = decision.safeParse(confirmation)
   requireValid(verified.success && safe(() => fingerprint(binding.parse(scope))) === ticket.scope)
@@ -277,10 +280,24 @@ export function revoke(ticket: Ticket) {
   access(ticket, row => { row.state = 'invalidated' })
 }
 
+// Registration data alone never proves this process won redemption.
+// Re-check the original durable scope before opening or spending on a port.
+const owners = new WeakMap<object, { ref: Ticket, purpose: Binding['purpose'] }>()
+export function checkRedemption(claim: object, expected: Pick<Ticket, 'identity' | 'id' | 'scope'>,
+  purpose: Binding['purpose'], index: number, confirmation?: string) {
+  const owner = owners.get(claim)
+  requireValid(owner && owner.purpose === purpose && owner.ref.identity === expected.identity
+    && owner.ref.id === expected.id && owner.ref.scope === expected.scope)
+  const row = access(owner.ref)
+  requireValid(row.state === 'active' && row.attempts === index && index < 2)
+  if (purpose === 'native') requireValid(!!confirmation && row.confirmation === confirmation)
+}
+
 // Only the winner gets this in-memory capability. No API reconstructs an
 // active lease from a ticket after the parent exits.
 export function redeem(ticket: Ticket, scope: Binding) {
-  requireValid(safe(() => fingerprint(binding.parse(scope))) === ticket.scope)
+  const verified = safe(() => binding.parse(scope))
+  requireValid(fingerprint(verified) === ticket.scope)
   const ref = Object.freeze({ ...ticket })
   const start = performance.now()
   access(ref, (row, now) => {
@@ -295,9 +312,9 @@ export function redeem(ticket: Ticket, scope: Binding) {
       access(ref, change)
       requireValid(performance.now() - start < duration)
     }
-    catch { poisoned = true; throw Error('AUTHORIZATION_DENIED') }
+    catch { poisoned = true; owners.delete(claim); throw Error('AUTHORIZATION_DENIED') }
   }
-  return Object.freeze({
+  const claim = Object.freeze({
     activate() {
       update(row => { requireValid(row.state === 'redeemed'); row.state = 'active' })
     },
@@ -312,4 +329,6 @@ export function redeem(ticket: Ticket, scope: Binding) {
       update(row => { requireValid(row.state === 'consumed'); row.state = 'retired' })
     },
   })
+  owners.set(claim, { ref, purpose: verified.purpose })
+  return claim
 }

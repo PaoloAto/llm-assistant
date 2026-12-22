@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { RpcError, validate } from './rpc.ts'
 import { agyPresent, openDiagnostics } from './native.ts'
 import { authentication, models, usage } from './diagnostics.ts'
+import { inspectCandidate } from './native-conversation.ts'
 import { routing } from './routing.ts'
 
 let stage = 'detect'
@@ -9,9 +10,14 @@ let active: ReturnType<typeof openDiagnostics> | undefined
 
 async function main() {
   const command = process.argv[2] ?? 'doctor'
-  if (process.argv.length > 3 || !['doctor','account','models','usage','routing'].includes(command)) {
+  if (process.argv.length > 3 || !['doctor','account','models','usage','routing','activation'].includes(command)) {
     stage = 'unsupported diagnostic'
     throw Error()
+  }
+  if (command === 'activation') {
+    stage = 'read-only restricted inspection'
+    console.log(JSON.stringify(await inspectCandidate(), null, 2))
+    return
   }
   const rpc = active = openDiagnostics()
   const { cwd } = rpc

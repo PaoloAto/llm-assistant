@@ -1,6 +1,6 @@
 # JARVIS roadmap
 
-Only M0 is in progress. Work through [M0.3B.1](milestones/M0.3B.md) is accepted for scope. [M0.3B.2](milestones/M0.3B.2.md) received conditional acceptance. [M0.3B.2R](milestones/M0.3B.2R.md) awaits independent review of replay prevention, startup portability and native prerequisites. M0.3B.3 remains blocked and needs separate authorization. M0.3B is incomplete. All release goals below are planned.
+Only M0 is in progress. Work through [M0.3B.2R](milestones/M0.3B.2R.md) is independently accepted for its scope. [M0.3B.3 Stage A](milestones/M0.3B.3A.md) awaits independent review. Stage B remains blocked pending a separate policy decision and authorization. M0.3B is incomplete. All release goals below are planned.
 
 ## V0.1 · Functional Codex web application
 

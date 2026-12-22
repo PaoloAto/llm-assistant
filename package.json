@@ -11,6 +11,7 @@
     "probe:account": "node scripts/m0/probe.ts account",
     "probe:models": "node scripts/m0/probe.ts models",
     "probe:usage": "node scripts/m0/probe.ts usage",
+    "probe:activation": "node scripts/m0/probe.ts activation",
     "probe:routing": "node scripts/m0/probe.ts routing"
   },
   "dependencies": { "zod": "^4.1.0" },

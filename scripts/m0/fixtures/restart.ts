@@ -19,6 +19,7 @@ let second = false
 let marker = ''
 let initialized = false
 let pending = false
+let checks = 0
 const lines = createInterface({ input: process.stdin })
 lines.on('close', () => {
   if (pending || mode === 'late-exit') process.exitCode = 7
@@ -47,11 +48,26 @@ lines.on('line', line => {
       : error?.code === -32601) pending = false
     return
   }
-  if (method === 'initialize') return reply({ userAgent: 'offline' })
+  if (method === 'initialize') return reply({ userAgent: 'offline', codexHome: cwd,
+    platformFamily: 'fixture', platformOs: 'fixture' })
   if (method === 'initialized') { initialized = true; return }
   if (!initialized) process.exit(1)
   if (mode === 'drift' && method === 'config/read' && !submitted && existsSync(history)) {
     data['config/read'].config.features.shell_tool = true
+  }
+  if (method === 'config/read') {
+    checks++
+    if (checks === 2 && mode === 'permission-drift') data['config/read'].config.approval_policy = 'never'
+    if (checks === 2 && mode === 'scope-drift') Object.assign(data['config/read'].config, { extra: 'changed' })
+    if (checks === 2 && mode === 'account-drift') data['account/read'].userId = 'other'
+    if (checks === 2 && mode === 'workspace-drift') data['account/read'].account.workspaceName = 'other'
+    if (checks === 2 && mode === 'model-drift') data['model/list'].data = []
+    if (checks === 2 && mode === 'effort-drift') data['config/read'].config.model_reasoning_effort = 'high'
+    if ((mode === 'billing-restart' && !submitted && existsSync(history)) ||
+      (mode === 'billing-post' && submitted) ||
+      (checks === 2 && mode === 'billing-submit' && second)) {
+      data['account/rateLimits/read'].rateLimits.credits.hasCredits = true
+    }
   }
   if (Object.hasOwn(data, method)) return reply(data[method as keyof typeof data])
   if (method === 'thread/turns/list') {
@@ -68,16 +84,17 @@ lines.on('line', line => {
       marker = turns[0].items[0].content[0].text.match(/JARVIS-M0-TEST-[a-f0-9]+/)[0]
     } else notify('thread/started', { thread: { id: threadId } })
     const pin = { cwd, model, modelProvider: 'openai', reasoningEffort: 'low' }
-    return reply({ ...pin, instructionSources: [], serviceTier: mode === 'premium' ? 'priority' : null,
+    return reply({ ...pin, instructionSources: mode === 'context' ? ['fixture'] : [], disabledPluginIds: [], serviceTier: mode === 'premium' ? 'priority' : null,
       approvalPolicy: 'on-request', approvalsReviewer: 'user',
       sandbox: { type: 'readOnly', networkAccess: mode === 'network' },
       turnsBackwardsCursor: 'anchor', itemsBackwardsCursor: null,
-      thread: { ...pin, id: second && mode === 'replacement' ? 'other' : threadId, gitInfo: null,
+      thread: { ...pin, sessionId: 'session', projectId: null, id: second && mode === 'replacement' ? 'other' : threadId, gitInfo: null,
         forkedFromId: null, parentThreadId: null, ephemeral: false, status: { type: 'idle' },
         historyMode: mode === 'legacy' ? 'legacy' : 'paginated', turns: [] } })
   }
   if (method !== 'turn/start' || params.threadId !== threadId || (second && line.includes(marker))) process.exit(4)
   submitted = true
+  if (mode === 'malformed') { console.log('{'); return }
   if (mode === 'lost') process.exit(0)
   if (mode === 'error') return send({ id, error: { code: -1, message: 'PRIVATE_FIXTURE_TOKEN' } })
   const turnId = second && mode !== 'reused' ? 'two' : 'one'
@@ -93,6 +110,7 @@ lines.on('line', line => {
   }
   if (mode === 'retry') return notify('error', { turnId, willRetry: true, error: { message: 'PRIVATE' } })
   if (mode === 'tool') return notify('item/started', { turnId, item: { type: 'commandExecution', id: itemId } })
+  if (mode === 'file') return notify('item/started', { turnId, item: { type: 'fileChange', id: itemId } })
   const text = second ? mode === 'wrong' ? 'incorrect' : marker : ready
   const item = { type: 'agentMessage', id: itemId, text, phase: 'final_answer' }
   notify('item/started', { turnId, item: { ...item, text: '' } })

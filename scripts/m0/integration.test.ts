@@ -141,9 +141,9 @@ test('native diagnostic boundary rejects writes even with a synthetic child', as
 test('package has only diagnostic probes and rejects unsupported actions before discovery', () => {
   const pkg = JSON.parse(readFileSync('package.json','utf8'))
   assert.deepEqual(Object.entries(pkg.scripts).filter(([k]) => k.startsWith('probe')).map(([,v]) => v),
-    ['', ' doctor',' account',' models',' usage',' routing'].map(arg => 'node scripts/m0/probe.ts' + arg))
+    ['', ' doctor',' account',' models',' usage',' activation',' routing'].map(arg => 'node scripts/m0/probe.ts' + arg))
   assert.doesNotMatch(JSON.stringify(pkg.scripts), /live|turn\/start|conversation\.ts/)
-  for (const args of [['--live'], ['routing','--live'], ['turn/start']]) {
+  for (const args of [['--live'], ['routing','--live'], ['activation','--live'], ['turn/start']]) {
     const child = spawnSync(process.execPath, ['scripts/m0/probe.ts', ...args], {
       encoding: 'utf8', env: { PATH: '', SystemRoot: process.env.SystemRoot }, timeout: 5000,
     })

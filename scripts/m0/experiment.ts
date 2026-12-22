@@ -1,177 +1,48 @@
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, realpathSync, rmdirSync, unlinkSync } from 'node:fs'
-import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { z } from 'zod'
 import type { ConversationEvent, Turn } from './conversation.ts'
-import { Rpc, validate, type Event } from './rpc.ts'
-import { checkThread, preflight, requireEvidence, withHistory } from './experiment-preflight.ts'
-import { checkWire, model, question, ready, reserveRehearsal, turnTimeout, type Lease } from './experiment-policy.ts'
+import { Rpc, validate } from './rpc.ts'
+import { requireEvidence } from './experiment-preflight.ts'
+import { model, question, ready, reserveRehearsal, turnTimeout, type Lease } from './experiment-policy.ts'
 import { approveOffline, applicationStore, createRoot, fingerprint, inspect, inspectRoot, prepareOffline,
   redeem, revoke, type Store, type Ticket } from './authorization.ts'
 import { fixture } from './fixtures/responses.ts'
+import { openConversation } from './native-conversation.ts'
+export { isControlled, type Controlled } from './native-conversation.ts'
 
 const peer = fileURLToPath(new URL('./fixtures/restart.ts', import.meta.url))
 const cases = z.enum(['normal','legacy','lost','error','approval','permission','unknown','tool','retry',
   'premium','network','cursor','replacement','history','reused','wrong','no-stream','no-completion',
-  'drift','late-command','late-file','late-approval','late-unknown','late-idle','late-terminal','late-exit','late-invalid'])
-const issued = new WeakSet<object>()
-export function isControlled(port: unknown): port is Controlled {
-  return typeof port === 'object' && port !== null && issued.has(port)
+  'drift','late-command','late-file','late-approval','late-unknown','late-idle','late-terminal','late-exit','late-invalid',
+  'permission-drift','scope-drift','account-drift','workspace-drift','model-drift','effort-drift',
+  'billing-restart','billing-submit','billing-post','context','file','malformed'])
+
+// Only this coordinator, after durable redemption, holds a connection permit.
+// Neither a grant JSON object nor a caller-created lease appears in this map.
+type Connection = {
+  lease: Lease, ticket: Ticket, index: number, cwd: string, marker: string,
+  claim: ReturnType<typeof redeem>, deadline: number, original?: string,
+  expected: typeof fixture, launch: (restrict: (message: unknown) => void) => Rpc,
+  compare: (observed: unknown) => void,
+}
+const pending = new WeakMap<object, Connection>()
+export function takeRehearsal(permit: object) {
+  const connection = pending.get(permit)
+  pending.delete(permit)
+  requireEvidence(connection)
+  return connection
 }
 
-// A closed rehearsal of the native contract. Neither the child executable nor
-// an RPC client can be supplied by a caller. No live issuer exists at Gate A.
-class Session {
-  onEvent?: (e: Event) => void
-  onFailure?: (e: Error) => void
-  #rpc: Rpc
-  #checked = false
-  #opened?: string
-  #stopping?: Promise<void>
-  #timer: NodeJS.Timeout
-  #verify: () => Promise<void>
-  #expected: string
-  #announced?: string
-  #started?: string
-  #answer?: string
-  #terminal = false
-  #failed = false
-  #lease: Lease
-  #cwd: string
-
-  constructor(lease: Lease, index: number, cwd: string, marker: string, mode: z.infer<typeof cases>,
-    deadline: number, original?: string) {
-    lease.check()
-    this.#lease = lease
-    this.#cwd = cwd
-    this.#expected = index ? marker : ready
-    const rpc = this.#rpc = new Rpc(process.execPath, [peer, mode], cwd, request => {
-      checkWire(request, cwd, marker, lease, index, this.#checked, original, this.#opened)
-    })
-    this.#timer = setTimeout(() => rpc.fail(Error('Deadline')), Math.max(1, deadline - performance.now()))
-    this.#verify = () => preflight(rpc, cwd, [], fixture)
-    rpc.onEvent = event => {
-      this.#observe(event)
-      this.onEvent?.(event)
-    }
-    rpc.onFailure = error => {
-      this.#failed = true
-      this.onFailure?.(error)
-    }
-    rpc.onDiagnostic = () => rpc.fail(Error('Unexpected response or request'))
-    issued.add(this)
-  }
-
-  get pid() { return this.#rpc.child.pid }
-  get clean() {
-    return this.#rpc.child.exitCode === 0 && !this.#rpc.pending.size && !this.onEvent && !this.onFailure
-  }
-
-  send(message: object) { this.#rpc.send(message) }
-  async call(method: string, params: object) {
-    const rpc = this.#rpc
-    if (method === 'initialize') {
-      return rpc.call(method, { clientInfo: { name: 'jarvis_m0', title: 'JARVIS', version: '0.0.1' }, capabilities: null })
-    }
-    if (method === 'thread/start' || method === 'thread/resume') {
-      await this.#verify()
-      this.#checked = true
-      const value = await rpc.call(method, {
-        ...params, ...(method === 'thread/resume' && { excludeTurns: true }),
-        cwd: this.#cwd, modelProvider: 'openai', model, serviceTier: null,
-      })
-      this.#opened = checkThread(value, this.#cwd, 'threadId' in params ? String(params.threadId) : undefined)
-      requireEvidence(!this.#announced || this.#announced === this.#opened)
-      if (method === 'thread/resume') {
-        return withHistory(value, await rpc.call('thread/turns/list', {
-          threadId: this.#opened, limit: 2, sortDirection: 'desc', itemsView: 'full',
-        }))
-      }
-      return value
-    }
-    requireEvidence(method === 'turn/start')
-    return rpc.call(method, { ...params, cwd: this.#cwd, model, effort: 'low',
-      serviceTierForTurn: 'default', approvalPolicy: 'on-request', approvalsReviewer: 'user',
-      sandboxPolicy: { type: 'readOnly', networkAccess: false } })
-  }
-
-  // Require actual item completion and a matching terminal notification.
-  // A terminal snapshot alone would otherwise synthesize message.completed.
-  #observe({ method, params }: Event) {
-    if (method === 'thread/started') {
-      const thread = validate(z.object({ id: z.string().min(1) }), params.thread)
-      requireEvidence(!this.#announced && (!this.#opened || thread.id === this.#opened))
-      this.#announced = thread.id
-      return
-    }
-    requireEvidence(this.#opened && params.threadId === this.#opened)
-    if (method === 'thread/status/changed') {
-      validate(z.object({ type: z.enum(['idle','active']) }), params.status)
-      return
-    }
-    requireEvidence(!this.#terminal)
-    if (method === 'turn/started' || method === 'turn/completed') {
-      const { turn } = validate(z.object({ turn: z.object({ id: z.string().min(1),
-        items: z.array(z.object({ type: z.enum(['agentMessage','userMessage','reasoning']) }).passthrough()),
-      }) }), params)
-      if (method === 'turn/started') {
-        requireEvidence(!this.#started && !turn.items.length)
-        this.#started = turn.id
-      } else {
-        requireEvidence(turn.id === this.#started && this.#answer)
-        const answers = turn.items.filter(i => i.type === 'agentMessage')
-        requireEvidence(answers.length <= 1 && answers.every(i =>
-          i.id === this.#answer && i.phase === 'final_answer' && i.text === this.#expected))
-        this.#terminal = true
-      }
-      return
-    }
-    requireEvidence(this.#started && params.turnId === this.#started)
-    if (method === 'item/agentMessage/delta') {
-      requireEvidence(!this.#answer)
-      return
-    }
-    requireEvidence(method === 'item/started' || method === 'item/completed')
-    const item = validate(z.object({ type: z.enum(['agentMessage','userMessage','reasoning']),
-      id: z.string().min(1), text: z.string().optional(), phase: z.string().nullish() }), params.item)
-    if (item.type === 'agentMessage' && method === 'item/completed') {
-      requireEvidence(!this.#answer && item.text === this.#expected && item.phase === 'final_answer')
-      this.#answer = item.id
-    }
-  }
-
-  async verify(turn: Turn, events: ConversationEvent[]) {
-    const answer = turn.messages[0]
-    const deltas = events.filter(e => e.type === 'message.delta')
-    requireEvidence(this.#terminal && this.#started && turn.status === 'completed' && turn.providerId === this.#started
-      && turn.messages.length === 1 && answer?.complete && answer.id === this.#answer && answer.phase === 'final_answer'
-      && answer.text === this.#expected && deltas.length && deltas.every(e => e.itemId === answer.id
-        && e.providerTurnId === turn.providerId && e.threadId === this.#opened)
-      && deltas.map(e => e.text).join('') === answer.text)
-    await this.#verify()
-    this.#lease.check()
-    requireEvidence(!this.#failed && !this.#rpc.pending.size)
-  }
-
-  stop() { return this.#stopping ??= this.#shutdown() }
-  async #shutdown() {
-    clearTimeout(this.#timer)
-    issued.delete(this)
-    this.onEvent = this.onFailure = undefined
-    await this.#rpc.stop(this.#opened)
-    requireEvidence(this.clean && !this.#rpc.monitoring && !this.#rpc.shutdownFailure && !this.#failed)
-  }
-}
-export type Controlled = Session
-
-function accountForSubmissions(root: string, cwd: string, raw: Lease, store: Store, mode: string) {
+function accountForSubmissions(root: string, cwd: string, raw: Lease, store: Store, mode: string, marker: string) {
   const scope = {
     version: 1, purpose: 'offline-rehearsal', scenario: 'restart-recall', provider: 'openai', auth: 'chatgpt',
     account: fingerprint(fixture.userId), workspace: fingerprint(fixture.workspace),
     executable: fingerprint(process.execPath), versionInfo: fingerprint(process.version),
     arguments: fingerprint([peer, mode]), environment: fingerprint('restricted-node'),
-    configuration: fingerprint([fixture, raw.policy]), directory: fingerprint([cwd, inspectRoot(root)]),
+    configuration: fingerprint([fixture, raw.policy, marker, question(0, marker), question(1, marker)]), directory: fingerprint([cwd, inspectRoot(root)]),
     permissions: fingerprint(['read-only','on-request','user',false]),
     model, effort: 'low', tier: 'default', submissions: 2, perTurnMs: turnTimeout, durationMs: raw.policy.durationMs,
     issued: raw.policy.issued, expires: raw.policy.expires,
@@ -211,16 +82,30 @@ export async function rehearse(grant: unknown, fault: unknown = 'normal', testRo
     const identity = lease.policy.storeId
     if (testRoot !== undefined) inspectRoot(testRoot)
     const store = testRoot === undefined ? applicationStore(identity) : { root: testRoot, identity }
-    const accounted = accountForSubmissions(root, cwd, lease, store, mode)
+    const marker = 'JARVIS-M0-TEST-' + randomBytes(8).toString('hex')
+    const accounted = accountForSubmissions(root, cwd, lease, store, mode, marker)
     ticket = accounted.ticket
     lease = accounted.lease
-    const marker = 'JARVIS-M0-TEST-' + randomBytes(8).toString('hex')
+    // Fixture-only continuity pin. Live approval must carry independently
+    // trusted, pre-approved evidence instead of trusting the first snapshot.
+    let pin: string | undefined
+    function compare(observed: unknown) {
+      const digest = fingerprint(observed)
+      pin ??= digest
+      requireEvidence(digest === pin)
+    }
     let prior: { saved: string, thread: string, logical: string, turn: string, item: string, pid: number } | undefined
     for (const index of [0, 1]) {
       const current = inspect(ticket)
       requireEvidence(current.state === 'active' && current.attempts === index)
       requireEvidence(realpathSync(cwd) === cwd && !readdirSync(cwd).length)
-      const session = new Session(lease, index, cwd, marker, mode, deadline, prior?.thread)
+      const permit = Object.freeze({})
+      pending.set(permit, {
+        lease, ticket, index, cwd, marker, deadline, original: prior?.thread, compare,
+        expected: fixture, claim: accounted.claim,
+        launch: restrict => new Rpc(process.execPath, [peer, mode], cwd, restrict),
+      })
+      const session = openConversation(permit)
       try {
         const engine = new Conversation(session, turnTimeout)
         const events: ConversationEvent[] = []

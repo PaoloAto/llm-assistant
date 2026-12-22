@@ -16,6 +16,21 @@ export function agyPresent() {
   return !!find(windows ? ['agy.exe','agy.cmd','agy.ps1'] : ['agy'])
 }
 export const diagnosticArgs = Object.freeze(['app-server','--stdio'])
+// A second, fixed launch for inspecting the proposed experiment profile.
+// No peer, config file, endpoint or additional arguments can be supplied.
+export const requestedDisables = Object.freeze([
+  'shell_tool','unified_exec','apps','hooks','plugins','image_generation','memories','multi_agent_v2',
+  'computer_use','in_app_browser','view_image','external_agent_memory_import','skill_mcp_dependency_install',
+  'sleep_tool',
+])
+export const restrictedArgs = Object.freeze([
+  ...diagnosticArgs, '--strict-config',
+  ...requestedDisables.flatMap(feature => ['--disable', feature]),
+  ...['sandbox_mode="read-only"', 'approval_policy="on-request"', 'approvals_reviewer="user"',
+    'web_search="disabled"', 'model_reasoning_effort="low"', 'service_tier="default"',
+    'project_doc_max_bytes=0', 'mcp_servers={}', 'plugins={}']
+    .flatMap(setting => ['-c', setting]),
+])
 export const supportedVersion = 'codex-cli 0.179.0'
 function requireMatch(ok: unknown): asserts ok {
   if (!ok) throw new RpcError('PROTOCOL_VALIDATION_FAILED')
@@ -61,6 +76,11 @@ export function checkLaunch(expected: unknown, observed: unknown, cli: string, a
     && cli === supportedVersion && isDeepStrictEqual(argv, diagnosticArgs))
 }
 
+export function checkRestrictedLaunch(expected: unknown, observed: unknown, cli: string, argv: readonly string[]) {
+  requireMatch(isDeepStrictEqual(validate(executable, expected), validate(executable, observed))
+    && cli === supportedVersion && isDeepStrictEqual(argv, restrictedArgs))
+}
+
 const hello = { clientInfo: { name: 'jarvis_m0', title: 'JARVIS', version: '0.0.1' }, capabilities: null }
 const page = z.strictObject({ limit: z.literal(5), cursor: z.string().min(1).optional(), includeHidden: z.literal(false) })
 const request = z.strictObject({ id: z.int().positive(), method: z.string(), params: z.record(z.string(), z.unknown()) })
@@ -98,16 +118,31 @@ export function takeDiagnosticLaunch(argv: string[]) {
 // read-only facade. It is neither a controlled nor a synthetic conversation.
 export function openDiagnostics() {
   requireMatch(arguments.length === 0)
+  return inspectLaunch(diagnosticArgs)
+}
+
+export function openRestrictedInspection() {
+  requireMatch(arguments.length === 0 && nativeEnvironment(Object.keys(process.env)))
+  return inspectLaunch(restrictedArgs)
+}
+
+// Both inspection profiles remain subject to the diagnostic wire allowlist.
+// A restricted process is not an execution capability.
+function inspectLaunch(profile: typeof diagnosticArgs) {
   const pin = discover()
   const cli = execFileSync(pin.resolved, ['--version'], {
     encoding: 'utf8', stdio: ['ignore','pipe','ignore'], timeout: 10000, windowsHide: true,
   }).trim()
-  checkLaunch(pin, discover(), cli, diagnosticArgs)
+  function verifyLaunch() {
+    if (profile === diagnosticArgs) checkLaunch(pin, discover(), cli, profile)
+    else checkRestrictedLaunch(pin, discover(), cli, profile)
+  }
+  verifyLaunch()
   const repository = process.cwd()
   const cwd = mkdtempSync(join(realpathSync(tmpdir()), 'jarvis-m0-'))
   let rpc: Rpc
   try {
-    const argv = [...diagnosticArgs]
+    const argv = [...profile]
     launches.add(argv)
     rpc = new Rpc(pin.resolved, argv, cwd, value => diagnosticWire(value, cwd, repository))
   } catch (e) {
@@ -121,10 +156,11 @@ export function openDiagnostics() {
   let identityReported = false
   return Object.freeze({
     cwd, cli,
+    verifyLaunch,
     async initialize() {
       requireMatch(!started && !closing)
       started = true
-      checkLaunch(pin, discover(), cli, diagnosticArgs)
+      verifyLaunch()
       validate(z.object({ userAgent: z.string().min(1) }), await rpc.call('initialize', hello))
       rpc.send({ method: 'initialized' })
       initialized = true

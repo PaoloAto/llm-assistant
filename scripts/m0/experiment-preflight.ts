@@ -2,7 +2,8 @@ import { z } from 'zod'
 import { executionUsage, models, type MeterScope } from './diagnostics.ts'
 import { configuration, describe, requirementsSchema } from './provider.ts'
 import { validate, type Rpc } from './rpc.ts'
-import { nativeEnvironment } from './native.ts'
+import { nativeEnvironment, requestedDisables } from './native.ts'
+import { fingerprint } from './authorization.ts'
 import { model } from './experiment-policy.ts'
 
 export function requireEvidence(ok: unknown): asserts ok {
@@ -20,50 +21,72 @@ const settings = z.object({ config: z.object({
   service_tier: ordinary, model_reasoning_effort: z.literal('low'), model: z.literal(model),
   sandbox_mode: z.literal('read-only'), approval_policy: z.literal('on-request'),
   approvals_reviewer: z.literal('user'), web_search: z.literal('disabled'),
-  features: z.strictObject({
-    shell_tool: z.literal(false), unified_exec: z.literal(false), apps: z.literal(false),
-    hooks: z.literal(false), plugins: z.literal(false), image_generation: z.literal(false),
-    memories: z.literal(false), multi_agent_v2: z.literal(false),
-  }),
-  mcp_servers: z.strictObject({}), hooks: z.strictObject({}).optional(), plugins: z.strictObject({}).optional(),
+  features: z.strictObject(Object.fromEntries(requestedDisables.map(f => [f, z.literal(false)]))),
+  project_doc_max_bytes: z.literal(0), mcp_servers: z.strictObject({}), hooks: z.strictObject({}).optional(), plugins: z.strictObject({}).optional(),
   skills: z.strictObject({}).optional(), model_instructions_file: z.null().optional(),
   instructions: z.null(), developer_instructions: z.null(),
 }) })
+
+// Shared by the real, read-only candidate and the execution boundary.
+// Raw values stay local. Only the reporting projection may be printed.
+export async function observeProvider(client: Pick<Rpc, 'call'>, cwd: string, keys: string[]) {
+  const raw = await client.call('config/read', { includeLayers: true, cwd })
+  const config = validate(configuration, raw)
+  const { requirements } = validate(requirementsSchema, await client.call('configRequirements/read'))
+  const route = describe(config, requirements, keys)
+  const identity = validate(z.object({
+    account: z.object({ type: z.string(), planType: z.string().nullish(), workspaceName: z.string().nullish() }).nullable(),
+    userId: z.string().nullish(), requiresOpenaiAuth: z.boolean(),
+  }), await client.call('account/read', { refreshToken: false }))
+  const chatgpt = identity.requiresOpenaiAuth && identity.account?.type === 'chatgpt'
+  const standard = route.provider.label === 'openai' && !route.policy.restricted
+    && route.provider.classification === 'STANDARD_OPENAI' && nativeEnvironment(keys)
+  const choices = standard && chatgpt ? (await models(client)).visible.filter(m => m.id === model) : []
+  const selected = choices.length === 1 ? choices[0] : undefined
+  const rawUsage = standard && chatgpt ? await client.call('account/rateLimits/read') : undefined
+  return { raw, config, requirements, route, identity, chatgpt, standard, selected, rawUsage,
+    settingsMatch: settings.safeParse(raw).success }
+}
 
 // These are necessary conditions only. This protocol does not attest absence
 // of all built-in tools, personal context, internal retries or credit fallback.
 export async function preflight(client: Pick<Rpc, 'call'>, cwd: string, keys: string[], expected: {
   userId: string, workspace: string, plan: string, endpoint: string, meters?: MeterScope,
 }) {
-  const raw = await client.call('config/read', { cwd, includeLayers: true })
-  validate(settings, raw)
-  const config = validate(configuration, raw)
-  const { requirements } = validate(requirementsSchema, await client.call('configRequirements/read'))
-  const route = describe(config, requirements, keys)
-  requireEvidence(nativeEnvironment(keys) && !requirements && !route.policy.restricted && !route.policy.workspacePinned
+  const { raw, config, requirements, route, identity: observed, standard, selected, rawUsage } =
+    await observeProvider(client, cwd, keys)
+  const checked = validate(settings, raw)
+  requireEvidence(standard && !requirements && !route.policy.restricted && !route.policy.workspacePinned
     && route.environment.filterEffect === 'NO_MATCHES' && !route.environment.codexHomePresent
     && route.provider.label === 'openai' && route.provider.classification === 'STANDARD_OPENAI'
     && route.endpoints.chatgpt === 'OFFICIAL_CHATGPT' && config.config.chatgpt_base_url === expected.endpoint
     && route.origins.modelProvider === 'USER_CONFIGURATION')
-  const identity = validate(account, await client.call('account/read', { refreshToken: false }))
+  const identity = validate(account, observed)
   requireEvidence(identity.userId === expected.userId && identity.account.workspaceName === expected.workspace
     && identity.account.planType === expected.plan)
-  const choices = (await models(client)).visible.filter(m => m.id === model)
-  const selected = choices[0]
-  requireEvidence(choices.length === 1 && selected?.model === model && selected.hidden === false
+  requireEvidence(selected?.model === model && selected.hidden === false
     && selected.supportedReasoningEfforts.includes('low') && selected.inputModalities.includes('text')
     && ordinary.safeParse(selected.defaultServiceTier).success && selected.serviceTiers !== undefined)
-  const rawUsage = await client.call('account/rateLimits/read')
-  requireEvidence(executionUsage(rawUsage, model, expected.meters) === 'AVAILABLE')
+  const usage = executionUsage(rawUsage, model, expected.meters)
+  requireEvidence(usage === 'AVAILABLE')
+  // Keep identity and settings private. Re-evaluate changing usage separately
+  // so legitimate consumption does not invalidate an otherwise stable scope.
+  return {
+    configuration: fingerprint([raw, requirements, selected]),
+    permissions: fingerprint(checked.config),
+    account: fingerprint([identity.userId, identity.account.planType]),
+    workspaceLabel: fingerprint(identity.account.workspaceName),
+    meters: fingerprint(expected.meters), usage,
+  }
 }
 
 const effective = z.object({
   model: z.literal(model), modelProvider: z.literal('openai'), serviceTier: ordinary,
   reasoningEffort: z.literal('low'), approvalPolicy: z.literal('on-request'), approvalsReviewer: z.literal('user'),
   sandbox: z.strictObject({ type: z.literal('readOnly'), networkAccess: z.literal(false) }),
-  cwd: z.string(), instructionSources: z.array(z.string()).length(0),
+  cwd: z.string(), disabledPluginIds: z.array(z.string()), instructionSources: z.array(z.string()).length(0),
   thread: z.object({
-    id: z.string().min(1), modelProvider: z.literal('openai'), model: z.literal(model),
+    id: z.string().min(1), sessionId: z.string().min(1), ephemeral: z.literal(false), projectId: z.null(), modelProvider: z.literal('openai'), model: z.literal(model),
     reasoningEffort: z.literal('low'), cwd: z.string(), gitInfo: z.null(),
     forkedFromId: z.null(), parentThreadId: z.null(), historyMode: z.enum(['legacy', 'paginated']),
   }),
@@ -104,7 +127,8 @@ export function isolationEvidence(raw: unknown) {
     sandboxReadOnlyReported: c?.sandbox_mode === 'read-only',
     manualApprovalsReported: c?.approval_policy === 'on-request' && c.approvals_reviewer === 'user',
     webDisabledReported: c?.web_search === 'disabled',
-    requiredFeatureDisablesReported: settings.shape.config.shape.features.safeParse(c?.features).success,
+    requiredFeatureDisablesReported: requestedDisables.every(key =>
+      (c?.features as Record<string, unknown> | undefined)?.[key] === false),
     emptyMcpTableReported: settings.shape.config.shape.mcp_servers.safeParse(c?.mcp_servers).success,
     configuredTier: c?.service_tier === null ? 'UNSET'
       : z.enum(['priority','fast','default']).safeParse(c?.service_tier).data ?? 'UNKNOWN',
