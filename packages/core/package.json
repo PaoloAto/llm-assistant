@@ -1,0 +1,11 @@
+{
+  "name": "@jarvis/core",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "dependencies": {
+    "@jarvis/contracts": "workspace:*",
+    "@jarvis/database": "workspace:*",
+    "@jarvis/providers": "workspace:*"
+  }
+}

@@ -1,0 +1,142 @@
+import Fastify from 'fastify'
+import { Registry } from '@jarvis/providers'
+import { Store, version } from '@jarvis/database'
+import { Conversations } from '@jarvis/core'
+import * as c from '@jarvis/contracts'
+import { gateway, Session, type Log } from './gateway.ts'
+
+export type Assets = Map<string, { content: string | Uint8Array; type: string }>
+function input<T>(schema: c.Schema<T>, body: unknown) {
+  const result = schema.safeParse(body)
+  if (!result.success) throw new c.Problem('INVALID_INPUT')
+  return result.data
+}
+const codes = {
+  INVALID_INPUT: 400,
+  ACCESS_DENIED: 403,
+  BUSY: 409,
+  DUPLICATE: 409,
+  NOT_FOUND: 404,
+  INTERNAL: 500,
+  UNAVAILABLE: 503,
+}
+export function application(options: {
+  port: number
+  file: string
+  assets: Assets
+  registry?: Registry
+  log?: Log
+}) {
+  const { port, file, assets, registry = new Registry(), log = () => {} } = options
+  const session = new Session(port)
+  const app = Fastify({
+    logger: false,
+    bodyLimit: 24576,
+    requestTimeout: 10000,
+    connectionTimeout: 15000,
+    forceCloseConnections: true,
+    exposeHeadRoutes: false,
+  })
+  const db = new Store(file)
+  log(db.migrated ? 'storage.migrated' : 'storage.restored')
+  const sockets = gateway(app.server, session, log)
+  let healthy = true
+  const service = new Conversations(db, registry, sockets.publish, () => {
+    healthy = false
+    log('storage.failure')
+    sockets.publish({ type: 'providers.changed' })
+  })
+  const refresh = () => registry.refresh(() => sockets.publish({ type: 'providers.changed' }))
+  app.setErrorHandler((e, _req, reply) => {
+    const status = (e as { statusCode?: number }).statusCode
+    const error =
+      e instanceof c.Problem
+        ? e.message
+        : status && status >= 400 && status < 500
+          ? 'INVALID_INPUT'
+          : 'INTERNAL'
+    log(error)
+    reply.code(codes[error]).send(c.fault.parse({ error }))
+  })
+  app.setNotFoundHandler(() => {
+    throw new c.Problem('NOT_FOUND')
+  })
+  app.addHook('onRequest', async (req, reply) => {
+    const headers = req.headers
+    reply.headers({
+      'content-security-policy':
+        "default-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' ws://" +
+        session.host +
+        "; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
+      'cache-control': 'no-store',
+      'referrer-policy': 'no-referrer',
+      'x-content-type-options': 'nosniff',
+      'cross-origin-resource-policy': 'same-origin',
+      'x-frame-options': 'DENY',
+    })
+    if (!session.valid(headers)) throw new c.Problem('ACCESS_DENIED')
+    if (req.url.includes('?')) throw new c.Problem('INVALID_INPUT')
+    input(c.empty, req.query)
+    const read = req.method === 'GET'
+    if (read && req.url === '/api/health') return
+    if (read && req.url === '/') {
+      const cookie = session.bootstrap(headers)
+      if (!cookie) throw new c.Problem('ACCESS_DENIED')
+      reply.header('set-cookie', cookie)
+      return
+    }
+    if (!session.authenticated(headers, !read)) throw new c.Problem('ACCESS_DENIED')
+    if (read && assets.has(req.url)) return
+    if (headers['x-jarvis'] !== '1') throw new c.Problem('ACCESS_DENIED')
+    if (!read && headers['content-type']?.split(';')[0] !== 'application/json')
+      throw new c.Problem('INVALID_INPUT')
+    if (!healthy) throw new c.Problem('UNAVAILABLE')
+  })
+  for (const [path, item] of assets) {
+    app.get(path, async (_req, reply) => reply.type(item.type).send(item.content))
+  }
+  app.get('/api/health', async () => ({ ok: healthy }))
+  app.get('/api/system/status', async () => {
+    db.settings()
+    return c.status.parse({ app: 'running', storage: 'connected', schema: version })
+  })
+  app.get('/api/providers', async () => registry.list())
+  app.post('/api/providers/codex/diagnostics', async (req) => {
+    input(c.empty, req.body)
+    void refresh()
+    return registry.list()
+  })
+  app.get('/api/settings', async () => db.settings())
+  app.patch('/api/settings', async (req) => db.save(input(c.preferences, req.body)))
+  app.get('/api/conversations', async () => db.list())
+  app.post('/api/conversations', async (req) => service.create(input(c.create, req.body)))
+  app.get('/api/conversations/:id', async (req) => db.history(input(c.params, req.params).id))
+  app.post('/api/conversations/:id/messages', async (req) =>
+    service.send(input(c.params, req.params).id, input(c.send, req.body)),
+  )
+  app.post('/api/conversations/:id/cancel', async (req) =>
+    service.cancel(input(c.params, req.params).id, input(c.cancel, req.body)),
+  )
+  app.addHook('preClose', async () => {
+    healthy = false
+    await sockets.close()
+  })
+  app.addHook('onClose', async () => {
+    try {
+      await Promise.all([service.close(), registry.close()])
+    } finally {
+      db.close()
+      log('shutdown')
+    }
+  })
+  return {
+    app,
+    sockets,
+    session,
+    async start() {
+      await app.listen({ host: '127.0.0.1', port })
+      log('listening')
+      void refresh()
+    },
+  }
+}

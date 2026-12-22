@@ -1,0 +1,64 @@
+# M1 application architecture
+
+## Runtime and workspace
+
+One Node process on loopback owns Fastify, the WebSocket gateway and operational SQLite. Run from the checkout with [the startup guide](../README.md). The small JavaScript launcher checks Node before dynamically loading TypeScript. It asks Vite for an in-memory build and serves only those outputs. This avoids a second origin, filesystem routes and an exposed development server. There is no hot reload. Production compilation is a separate check.
+
+| Boundary | Responsibility |
+| --- | --- |
+| scripts/dev.mjs and scripts/frontend.ts | Runtime checks, site build, URL fallback, browser launch and signal handling |
+| apps/web | React navigation, readable state, keyboard composer and typed HTTP and event client |
+| apps/server | Session, API validation, HTTP, WebSocket subscriptions, error mapping and shutdown |
+| packages/contracts | Shared strict Zod schemas for inputs, persisted views, diagnostics and events |
+| packages/core | Conversation service, attempt lifecycle, cancellation and event publication |
+| packages/providers | Registry, deterministic Mock executor and bounded read-only Codex worker |
+| packages/database | Node SQLite connections, migration and transactional storage |
+| scripts/m0 | Accepted protocol, authentication, native safety boundary and offline rehearsals |
+
+The site is usable during discovery. Startup and manual refresh share one worker at a time with a two-second cooldown after completion. The worker keeps synchronous M0 executable checks off the HTTP event loop. It uses the pinned M0 launch and wire allowlist, a timer to abort inspection after launch, and awaits shutdown. Version detection has its own M0 timeout. Missing client, incompatible pin, unavailable service or partial evidence cannot enable execution. Only projected facts reach the UI. There is no browser RPC proxy.
+
+## Storage and lifecycle
+
+Use the single Node 24 SQLite stack already used for M0, with separate files and connections. Four tables, one migration and explicit prepared statements keep the transaction boundaries visible. No ORM, separate driver or generated migration tool is needed for this schema. Re-evaluate Drizzle as the data model grows. Node 24.11 still labels this API experimental.
+
+- Version 1 uses STRICT tables. Settings is a singleton. Conversations and turns store a provider and unique request IDs. A turn references its conversation. Each ordered message belongs to the matching attempt and conversation. UUIDs are generated locally. Times use UTC ISO strings. No native thread exists to map in M1.
+- An exclusive SQLite connection prevents another instance from recovering an active turn. Under a transaction the store initializes only an unversioned empty schema. It checks user_version, compares definitions with a fresh reference schema, checks integrity, foreign keys and application records, and reconciles interruptions. Unknown versions and invalid state fail startup. Preserve files for manual recovery. There is no downgrade, automatic backup, encryption or destructive reset.
+- Creation and send require distinct request IDs. Reuse is rejected even after restart. Send atomically stores a running turn, user text and an empty assistant message. A partial unique index permits one running attempt per conversation. At most eight are active overall.
+- Only Mock implements the stream interface. It echoes fixed text plus the supplied input, split by code points. Each delta is committed before publication. The generator ends once, fails deliberately on `/fail`, or stops on abort. Cancel must name the active turn. Settlement updates all states atomically. Shutdown stops sockets, aborts active work, waits for diagnostics and closes SQLite. A crash leaves partial text and the next launch marks the attempt interrupted without resubmission.
+- History is read in sequence order. Startup validates stored histories and the client loads a whole selected conversation. This favors modest personal datasets. Add pagination and incremental startup checks before large imports. Back up the complete data folder with the process stopped. Never restore, replace or migrate the separate native authorization registry from conversation history.
+
+## HTTP and session model
+
+The trusted boundary is the local OS account, installed dependencies, CLI and browser. One instance accepts only `127.0.0.1` and its exact port. Use a private machine and browser profile. This design guards against other sites and host rebinding. Another local process can imitate browser headers or read local data. Cookies are host-scoped across ports. Never forward, proxy or expose this HTTP service on a network.
+
+A direct top-level browser navigation to the root with Fetch Metadata indicating a direct or same-origin document receives a random per-start HttpOnly SameSite=Strict session cookie. There is no URL bootstrap credential. Tabs share the local session until browser cookie expiry or server restart. Enter the printed URL directly or reload to recover. No long-lived browser storage is needed. Other sites, embedded documents and alternative hostnames are refused. Responses use no-store, same-origin resource policy, no framing and a restrictive content security policy. Only bundled assets load. Text is rendered by React without HTML or Markdown evaluation.
+
+Except for minimal health, API callers must present the cookie and `X-Jarvis: 1`. Mutations also require the exact Origin and JSON. No cross-origin opt-in or query parameters. Bodies are limited to 24 KiB, prompts to 4,000 UTF-16 units. Invalid data, denied access, missing records, duplicate attempts, busy state and internal failures yield fixed error codes. Logs contain lifecycle categories and timestamps only.
+
+| Under /api | Contract |
+| --- | --- |
+| GET health, GET system/status | Minimal liveness, authenticated database readiness and schema |
+| GET providers, POST providers/codex/diagnostics | Registry projection, request a read-only refresh with an empty object |
+| GET and PATCH settings | Read preferences and timestamps, replace validated Mock and Enter preferences |
+| GET and POST conversations | Recent-first list, create with provider mock and requestId |
+| GET conversations/:id | Summary, ordered messages and turns |
+| POST conversations/:id/messages | Submit content with a requestId |
+| POST conversations/:id/cancel | Cancel by turnId |
+
+## Event transport
+
+Only authenticated exact-origin upgrades to `/events` are allowed. Up to 16 connections each have one replaceable subscription. Send a JSON object with type `subscribe` and conversationId (UUID or null). Only this operation is supported. The server validates text frames, rejects binary and invalid input, caps inbound payloads at 1 KiB and drops slow clients past a 64 KiB output threshold. A ping cycle detects disconnected peers.
+
+After `subscribed`, read the current snapshot. Server-wide provider and conversation catalog invalidations carry no message text. Only subscribers to that conversation receive turn and message frames. M1 adapts M0's lifecycle vocabulary. Its synthetic Codex transport, provider thread links and execution permits remain isolated in M0.
+
+| M0 concept | M1 signal or behavior |
+| --- | --- |
+| Conversation creation and resume | conversation.created and conversation.updated, replay saved state on selection |
+| Turn start, item start | turn.started carries internal conversation, turn and assistant message IDs |
+| Text and item completion | message.delta includes a UTF-16 offset, message.completed precedes turn.completed |
+| Interrupted or failed terminal | turn.cancelled or turn.failed, interrupted after crash is visible in history |
+| Provider availability | providers.changed prompts a fresh registry read |
+
+Apply contiguous matching deltas only. Duplicate chunks are harmless. A gap, terminal event or reconnection prompts reconciliation from committed state. Never resend a prompt on reconnect. Snapshots are coalesced and stale socket generations discarded.
+
+The [provider strategy](PROVIDER_STRATEGY.md) describes the remaining native requirements. Any future M3 executor must independently establish permission, thread association, metering, tool policy and recovery. Neither a saved message nor the presence of an adapter is authorization.

@@ -1,20 +1,53 @@
-# llm-assistant · JARVIS
+# JARVIS · Local development workspace
 
-JARVIS is a local-first development command center in technical feasibility testing. [M0.3A](docs/milestones/M0.3A.md) implements an **offline** conversation engine. Its synthetic tests never submit prompts to Codex. [M0.3B.1](docs/milestones/M0.3B.md) rehearses the two-turn restart on local Node peers. [M0.3B.2](docs/milestones/M0.3B.2.md) adds a durable offline authorization ledger and a read-only native adapter. [M0.3B.2R](docs/milestones/M0.3B.2R.md) binds each original grant to one registry across restarts. [M0.3B.3 Stage A](docs/milestones/M0.3B.3A.md) tests the guarded conversation protocol with synthetic peers and checks a restricted Codex launch through read-only requests. Real conversations remain disabled.
+JARVIS is a single-user development command center in progress. This M1 checkpoint runs a local website with **simulated conversations** and **read-only Codex diagnostics**. It does not send messages to an AI model, execute commands from chat or grant native access.
 
-## Run the offline checks
+## Start on Windows
 
-Use Node.js 24.11 or newer and pnpm from the repository root. The offline ledger uses built-in node:sqlite. Node 24.11 may print an experimental API warning. The native diagnostic adapter is pinned to Codex CLI 0.179.0.
+Use Node.js 24.11 or newer, pnpm 11 and a current browser. Open PowerShell in the repository root on `feat/m1-app-foundation`.
 
 ```powershell
-pnpm install --frozen-lockfile --ignore-scripts
-pnpm typecheck
-node --test scripts/m0/replay.test.ts scripts/m0/readiness.test.ts
-pnpm test
+pnpm install
+pnpm dev
 ```
 
-The [diagnostic command matrix](docs/milestones/M0.md) lists optional read-only probes that start the installed Codex client and may contact authenticated services. `pnpm probe:activation` checks the proposed launch profile in a temporary directory. It cannot activate a model or issue an approval. Keep all probe output private.
+Open **[http://127.0.0.1:4317/](http://127.0.0.1:4317/)** directly in the address bar if the browser does not open. Use the printed address exactly. Keep that one terminal running. Ctrl+C shuts it down. Start again with `pnpm dev` and reload old tabs. The frontend is rebuilt at launch. Restart after editing source.
 
-**Planned for M1** — one terminal and `pnpm dev` will start the local website after installation. That command is not available in M0.
+1. Choose **New conversation**. Enter a message and press Enter. Mock streams a scripted local echo. No account or API key is required.
+2. Try **Stop** while it is streaming, or send `/fail` to simulate a failure. Send another message explicitly to continue.
+3. Reopen saved histories under **Conversations**. In **Settings**, switch off **Send with Enter** to use the Send button and multiline input.
+4. **Providers** shows Mock, read-only Codex and planned integrations. Startup and **Refresh diagnostics** can start the installed Codex CLI and contact authenticated services for metadata. A missing or unsupported client leaves Mock usable. No automatic login, live thread, model turn, billing change or API fallback is available.
 
-See the [current state](docs/CURRENT_STATE.md), [provider strategy](docs/PROVIDER_STRATEGY.md), [vision](docs/VISION.md) and [roadmap](docs/ROADMAP.md).
+## Data and privacy
+
+SQLite keeps settings, messages and attempt history in `%LOCALAPPDATA%\JARVIS\application.sqlite` on Windows or `$XDG_DATA_HOME/JARVIS/application.sqlite` (default `~/.local/share/JARVIS/application.sqlite`) elsewhere. It is plaintext. Use a private OS account and avoid entering secrets. Stop JARVIS before copying its entire data folder for backup. Keep it outside Git. The separate JARVIS-M0 protected authorization registry must remain untouched.
+
+Use only on a trusted local machine. The loopback session guards against other websites. It does not protect against malicious local processes. Never expose or forward the port. See [architecture and security](docs/ARCHITECTURE.md).
+
+## Commands
+
+| From the repository root | Purpose |
+| --- | --- |
+| `pnpm install --frozen-lockfile` | Reproduce the checked-in dependencies |
+| `pnpm dev` | Build in memory and serve the website, API and WebSocket in one process |
+| `pnpm typecheck`, `pnpm lint` | Strict TypeScript for M0 and M1, Biome for M1 |
+| `pnpm test` | Run both offline groups below |
+| `pnpm test:m0` | Accepted native safety and protocol regressions |
+| `pnpm test:m1` | Application, database, HTTP, WebSocket and component tests |
+| `pnpm build` | Typecheck and produce the Vite client in apps/web/dist |
+| `pnpm test:e2e` | Isolated Playwright browser tests with screenshots in ignored .artifacts |
+| `pnpm probe:doctor`, `pnpm probe:account`, `pnpm probe:models`, `pnpm probe:usage`, `pnpm probe:routing`, `pnpm probe:activation` | Optional [read-only native checks](docs/milestones/M0.md). Keep output private. |
+
+Tests need permission to create local child processes and bind loopback ports. Browser tests use installed Microsoft Edge on Windows. Elsewhere install Playwright Chromium with `pnpm exec playwright install chromium`. These tests never require provider credentials.
+
+## Troubleshooting
+
+- **Command missing or incompatible runtime** — check `node --version` and `pnpm --version`. Install prerequisites and run `pnpm install` in the checkout. Node 24.11 may print an experimental SQLite warning.
+- **Port in use** — close the previous instance. For a different port, run `$env:JARVIS_PORT='4318'` before `pnpm dev` and use the printed URL. A second server cannot share an open database.
+- **Browser or session issue** — paste the address directly, allow cookies and JavaScript, and reload. Links from unrelated sites, embedded pages and alternative hostnames are refused. Set `$env:JARVIS_NO_OPEN='1'` to suppress automatic opening.
+- **Cannot open storage** — check local permissions, available disk space and other instances. Preserve the folder. Do not delete a database to fix a version or integrity problem. Restore a verified compatible backup with the server stopped.
+- **Website build failure** — run `pnpm build` for compiler details. For unavailable diagnostics verify the trusted CLI installation with `pnpm probe:doctor`. M0 currently pins Codex CLI 0.179.0. No upgrade or sign-in is automatic.
+
+## Project decisions
+
+[Stage A](docs/milestones/M0.3B.3A.md) is accepted. The owner approved [M1](docs/milestones/M1.md) using Mock while Stage B stays blocked. Full dashboard design belongs to M2. M3 production Codex requires separate security and billing decisions. See [current state](docs/CURRENT_STATE.md), [provider strategy](docs/PROVIDER_STRATEGY.md), [vision](docs/VISION.md) and [roadmap](docs/ROADMAP.md).

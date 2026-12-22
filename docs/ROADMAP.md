@@ -1,15 +1,15 @@
 # JARVIS roadmap
 
-Only M0 is in progress. Work through [M0.3B.2R](milestones/M0.3B.2R.md) is independently accepted for its scope. [M0.3B.3 Stage A](milestones/M0.3B.3A.md) awaits independent review. Stage B remains blocked pending a separate policy decision and authorization. M0.3B is incomplete. All release goals below are planned.
+The owner approved separate application and native integration tracks. [M0.3B.3 Stage A](milestones/M0.3B.3A.md) is independently accepted at 744c01c. Stage B is deferred and blocked. M0 remains incomplete. [M1](milestones/M1.md) proceeds with Mock only and awaits independent review. M2 and later milestones remain planned.
 
 ## V0.1 · Functional Codex web application
 
 | Stage | Objective and acceptance |
 | --- | --- |
 | [M0](milestones/M0.md) | Validate environment, authentication, usage, models, streaming, resumption, interruption, approvals and temporary repository execution before deciding feasibility. |
-| M1 | Establish strict TypeScript workspace, React, Fastify, authenticated local sessions, SQLite migrations, shared contracts, WebSockets, mock provider, configuration, logging and automated checks. Prove a mock round trip. Mandatory acceptance requires one `pnpm dev` after `pnpm install` to start all available components, migrations and the authenticated local website in one terminal. See [startup and restoration](VISION.md#permanent-product-requirements). |
+| [M1](milestones/M1.md) | Establish strict TypeScript workspace, React, Fastify, authenticated local sessions, SQLite migrations, shared contracts, WebSockets, mock provider, configuration, logging and automated checks. Prove a mock round trip. Mandatory acceptance requires one `pnpm dev` after `pnpm install` to start all available components, migrations and the authenticated local website in one terminal. See [startup and restoration](VISION.md#permanent-product-requirements). |
 | M2 | Obtain design approval and validate the shell, navigation, dashboard, components, typography, themes, responsive layout, settings, agent states and reduced motion. |
-| M3 | Deliver production Codex authentication, model and reasoning controls, conversation persistence, streaming, approvals, cancellation, usage and recovery. Complete an authorized development task from the browser. |
+| M3 | Only after native isolation, authorization, billing and compatibility review, deliver production Codex authentication, model and reasoning controls, conversation persistence, streaming, approvals, cancellation, usage and recovery. Complete an authorized development task from the browser. |
 
 ## V0.5 · Personal development command center
 

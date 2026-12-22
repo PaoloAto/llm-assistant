@@ -1,19 +1,35 @@
 {
-  "name": "jarvis-m0",
+  "name": "jarvis",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24.11" },
+  "engines": {
+    "node": ">=24.11"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --test scripts/m0/*.test.ts",
+    "test": "pnpm test:m0 && pnpm test:m1",
     "probe": "node scripts/m0/probe.ts",
     "probe:doctor": "node scripts/m0/probe.ts doctor",
     "probe:account": "node scripts/m0/probe.ts account",
     "probe:models": "node scripts/m0/probe.ts models",
     "probe:usage": "node scripts/m0/probe.ts usage",
     "probe:activation": "node scripts/m0/probe.ts activation",
-    "probe:routing": "node scripts/m0/probe.ts routing"
+    "probe:routing": "node scripts/m0/probe.ts routing",
+    "dev": "node scripts/dev.mjs",
+    "build": "pnpm typecheck && vite build apps/web",
+    "lint": "biome lint apps packages scripts/dev.mjs scripts/frontend.ts scripts/e2e.ts",
+    "test:m0": "node --test scripts/m0/*.test.ts",
+    "test:m1": "node --test apps/*/*.test.ts packages/*/*.test.ts",
+    "test:e2e": "node --test scripts/e2e.ts"
   },
-  "dependencies": { "zod": "^4.1.0" },
-  "devDependencies": { "@types/node": "^24.0.0", "typescript": "~5.9.3" }
+  "dependencies": {
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~5.9.3",
+    "@biomejs/biome": "^2.4.5",
+    "playwright": "^1.58.2",
+    "vite": "^8.0.1"
+  }
 }

@@ -1,0 +1,90 @@
+import { DatabaseSync } from 'node:sqlite'
+import { existsSync, lstatSync, mkdirSync, realpathSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+
+export const version = 1
+const initial = `
+CREATE TABLE settings (
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+ provider TEXT NOT NULL CHECK(provider='mock'),
+ enterToSend INTEGER NOT NULL CHECK(enterToSend IN (0,1)),
+ createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL
+) STRICT;
+CREATE TABLE conversations (
+ id TEXT PRIMARY KEY, requestId TEXT UNIQUE NOT NULL,
+ title TEXT NOT NULL, provider TEXT NOT NULL CHECK(provider='mock'),
+ status TEXT NOT NULL, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL
+) STRICT;
+CREATE INDEX recent ON conversations(updatedAt DESC,id);
+CREATE TABLE turns (
+ id TEXT PRIMARY KEY, requestId TEXT NOT NULL UNIQUE,
+ provider TEXT NOT NULL CHECK(provider='mock'),
+ conversationId TEXT NOT NULL REFERENCES conversations(id),
+ status TEXT NOT NULL, startedAt TEXT NOT NULL, endedAt TEXT, reason TEXT,
+ UNIQUE(id,conversationId)
+) STRICT;
+CREATE UNIQUE INDEX active ON turns(conversationId) WHERE status='running';
+CREATE INDEX attempts ON turns(conversationId,startedAt);
+CREATE TABLE messages (
+ id TEXT PRIMARY KEY, conversationId TEXT NOT NULL, turnId TEXT NOT NULL,
+ role TEXT NOT NULL CHECK(role IN ('user','assistant')), content TEXT NOT NULL,
+ sequence INTEGER NOT NULL CHECK(sequence>0), state TEXT NOT NULL, createdAt TEXT NOT NULL,
+ FOREIGN KEY(turnId,conversationId) REFERENCES turns(id,conversationId),
+ UNIQUE(turnId,role), UNIQUE(conversationId,sequence)
+) STRICT;
+PRAGMA user_version=1;
+`
+
+function definition(db: DatabaseSync) {
+  return JSON.stringify(
+    db.prepare('SELECT type,name,sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY name').all(),
+  )
+}
+export function migrate(db: DatabaseSync) {
+  const current = db.prepare('PRAGMA user_version').get()?.user_version
+  if (current === 0 && definition(db) === '[]') {
+    db.exec(initial)
+    const now = new Date().toISOString()
+    db.prepare("INSERT INTO settings VALUES(1,'mock',1,?,?)").run(now, now)
+  } else if (current !== version) throw Error('Unsupported storage')
+  const reference = new DatabaseSync(':memory:')
+  try {
+    reference.exec(initial)
+    if (
+      definition(db) !== definition(reference) ||
+      db.prepare('PRAGMA integrity_check').get()?.integrity_check !== 'ok' ||
+      db.prepare('PRAGMA foreign_key_check').get()
+    )
+      throw Error('Invalid storage')
+  } finally {
+    reference.close()
+  }
+  return current === 0
+}
+
+function inside(parent: string, child: string) {
+  const path = relative(parent, child)
+  return path !== '..' && !path.startsWith('..' + sep) && !isAbsolute(path)
+}
+
+// The caller supplies the base only in isolated tests. Never accept a filename from the browser.
+export function storage(
+  base = process.platform === 'win32'
+    ? process.env.LOCALAPPDATA
+    : process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'),
+) {
+  if (!base || !isAbsolute(base) || base.startsWith('\\\\')) throw Error('Invalid data root')
+  const dir = resolve(base, 'JARVIS')
+  const repo = realpathSync(process.cwd())
+  if (inside(repo, dir)) throw Error('Storage inside checkout')
+  mkdirSync(dir, { recursive: true, mode: 0o700 })
+  if (lstatSync(dir).isSymbolicLink() || inside(repo, realpathSync(dir))) throw Error('Unsafe directory')
+  const file = join(dir, 'application.sqlite')
+  for (const suffix of ['', '-wal', '-shm', '-journal']) {
+    const info = lstatSync(file + suffix, { throwIfNoEntry: false })
+    if (info && (!info.isFile() || info.nlink !== 1)) throw Error('Unsafe database')
+  }
+  if (existsSync(file) && lstatSync(file).size === 0) throw Error('Empty database file')
+  return file
+}

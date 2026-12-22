@@ -1,0 +1,16 @@
+{
+  "name": "@jarvis/server",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@jarvis/contracts": "workspace:*",
+    "@jarvis/providers": "workspace:*",
+    "@jarvis/database": "workspace:*",
+    "@jarvis/core": "workspace:*",
+    "fastify": "^5.8.0",
+    "ws": "^8.19.0"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.1"
+  }
+}
