@@ -46,6 +46,7 @@ inspect()
   .catch((error) => {
     const result = unknown()
     if (error?.code === 'PROCESS_START_FAILED') result.installed = 'not detected'
+    if (error?.code === 'PROTOCOL_VALIDATION_FAILED') result.failure = 'validation'
     parentPort?.postMessage(result)
   })
   .finally(() => parentPort?.close())

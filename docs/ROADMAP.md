@@ -1,6 +1,6 @@
 # JARVIS roadmap
 
-The owner approved separate application and native integration tracks. [M0.3B.3 Stage A](milestones/M0.3B.3A.md) is independently accepted at 744c01c. Stage B is deferred and blocked. M0 remains incomplete. [M1](milestones/M1.md) proceeds with Mock only and awaits independent review. M2 and later milestones remain planned.
+The owner approved separate application and native integration tracks. [M0.3B.3 Stage A](milestones/M0.3B.3A.md) is independently accepted at 744c01c. Stage B is deferred and blocked. M0 remains incomplete. [M1](milestones/M1.md) was conditionally accepted for continuation with Mock. [M2](milestones/M2.md) implements the approved command center and focused workspace, including the M1-01 correction, and awaits independent review. [M0.COMPAT.1](milestones/M2.md#proposed-m0compat1) is only a proposal. The target remains NT$0 in additional mandatory monthly subscriptions, subject to verified rights and billing. M3 and later milestones remain planned.
 
 ## V0.1 · Functional Codex web application
 
@@ -8,7 +8,7 @@ The owner approved separate application and native integration tracks. [M0.3B.3 
 | --- | --- |
 | [M0](milestones/M0.md) | Validate environment, authentication, usage, models, streaming, resumption, interruption, approvals and temporary repository execution before deciding feasibility. |
 | [M1](milestones/M1.md) | Establish strict TypeScript workspace, React, Fastify, authenticated local sessions, SQLite migrations, shared contracts, WebSockets, mock provider, configuration, logging and automated checks. Prove a mock round trip. Mandatory acceptance requires one `pnpm dev` after `pnpm install` to start all available components, migrations and the authenticated local website in one terminal. See [startup and restoration](VISION.md#permanent-product-requirements). |
-| M2 | Obtain design approval and validate the shell, navigation, dashboard, components, typography, themes, responsive layout, settings, agent states and reduced motion. |
+| [M2](milestones/M2.md) | Validate the approved design including the shell, navigation, dashboard, components, typography, themes, responsive layout, settings, agent states and reduced motion. |
 | M3 | Only after native isolation, authorization, billing and compatibility review, deliver production Codex authentication, model and reasoning controls, conversation persistence, streaming, approvals, cancellation, usage and recovery. Complete an authorized development task from the browser. |
 
 ## V0.5 · Personal development command center

@@ -17,8 +17,14 @@ const prompt = z
 export const create = z.strictObject({ provider: local, requestId: id })
 export const send = z.strictObject({ requestId: id, content: prompt })
 export const cancel = z.strictObject({ turnId: id })
-export const preferences = z.strictObject({ provider: local, enterToSend: z.boolean() })
-export const settings = preferences.extend({ createdAt: time, updatedAt: time })
+const appearance = z.strictObject({
+  theme: z.enum(['dark', 'light', 'system']),
+  reducedMotion: z.boolean(),
+  sidebarCollapsed: z.boolean(),
+})
+// Older clients update only the original pair. Omitted appearance fields are preserved.
+export const preferences = appearance.partial().extend({ provider: local, enterToSend: z.boolean() })
+export const settings = preferences.required().extend({ createdAt: time, updatedAt: time })
 export const status = z.strictObject({
   app: z.literal('running'),
   storage: z.literal('connected'),
@@ -70,6 +76,7 @@ export const observation = z.strictObject({
   route: z.enum(['STANDARD_OPENAI', 'MANAGED_SELECTION', 'CUSTOM_PROVIDER', 'UNKNOWN']),
   models: z.int().nonnegative().nullable(),
   ordinaryUsage: z.boolean().nullable(),
+  failure: z.literal('validation').optional(),
   diagnostic: z.enum(['checking', 'available', 'partial', 'unavailable']),
 })
 export type Observation = z.infer<typeof observation>

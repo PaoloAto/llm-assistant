@@ -1,4 +1,4 @@
-# M1 application architecture
+# Local application architecture
 
 ## Runtime and workspace
 
@@ -19,9 +19,10 @@ The site is usable during discovery. Startup and manual refresh share one worker
 
 ## Storage and lifecycle
 
-Use the single Node 24 SQLite stack already used for M0, with separate files and connections. Four tables, one migration and explicit prepared statements keep the transaction boundaries visible. No ORM, separate driver or generated migration tool is needed for this schema. Re-evaluate Drizzle as the data model grows. Node 24.11 still labels this API experimental.
+Use the single Node 24 SQLite stack already used for M0, with separate files and connections. Four tables, two migrations and explicit prepared statements keep the transaction boundaries visible. No ORM, separate driver or generated migration tool is needed for this schema. Re-evaluate Drizzle as the data model grows. Node 24.11 still labels this API experimental.
 
 - Version 1 uses STRICT tables. Settings is a singleton. Conversations and turns store a provider and unique request IDs. A turn references its conversation. Each ordered message belongs to the matching attempt and conversation. UUIDs are generated locally. Times use UTC ISO strings. No native thread exists to map in M1.
+- Version 2 adds theme, reduced-motion and sidebar columns with CHECK constraints after verifying the exact v1 structure. Existing timestamps and Enter behavior are preserved. Fresh installations follow both steps. The migration and record validation share the same transaction. M1 refuses v2 files.
 - An exclusive SQLite connection prevents another instance from recovering an active turn. Under a transaction the store initializes only an unversioned empty schema. It checks user_version, compares definitions with a fresh reference schema, checks integrity, foreign keys and application records, and reconciles interruptions. Unknown versions and invalid state fail startup. Preserve files for manual recovery. There is no downgrade, automatic backup, encryption or destructive reset.
 - Creation and send require distinct request IDs. Reuse is rejected even after restart. Send atomically stores a running turn, user text and an empty assistant message. A partial unique index permits one running attempt per conversation. At most eight are active overall.
 - Only Mock implements the stream interface. It echoes fixed text plus the supplied input, split by code points. Each delta is committed before publication. The generator ends once, fails deliberately on `/fail`, or stops on abort. Cancel must name the active turn. Settlement updates all states atomically. Shutdown stops sockets, aborts active work, waits for diagnostics and closes SQLite. A crash leaves partial text and the next launch marks the attempt interrupted without resubmission.
@@ -39,11 +40,13 @@ Except for minimal health, API callers must present the cookie and `X-Jarvis: 1`
 | --- | --- |
 | GET health, GET system/status | Minimal liveness, authenticated database readiness and schema |
 | GET providers, POST providers/codex/diagnostics | Registry projection, request a read-only refresh with an empty object |
-| GET and PATCH settings | Read preferences and timestamps, replace validated Mock and Enter preferences |
+| GET and PATCH settings | Read preferences and timestamps, require Mock and Enter, merge optional validated appearance fields |
 | GET and POST conversations | Recent-first list, create with provider mock and requestId |
 | GET conversations/:id | Summary, ordered messages and turns |
 | POST conversations/:id/messages | Submit content with a requestId |
 | POST conversations/:id/cancel | Cancel by turnId |
+
+The root document includes the validated theme enum and motion boolean as HTML data attributes before CSS loads. No inline script, change to CSP or browser persistence is needed. [Design conventions](DESIGN_SYSTEM.md) cover navigation, labeled activity, presentation and reflow. The worker can project a single validation-failure category when the existing diagnostic opening fails with a protocol validation code. It exposes neither the exception nor any unsupported version guess.
 
 ## Event transport
 

@@ -113,3 +113,27 @@ test('native environment flags and CLI options cannot launch a conversation', ()
   assert.equal(result.status, 1)
   assert.match(result.stderr, /without arguments/)
 })
+test('appearance rejects invalid, extra and authority fields and preserves prior settings', async (t) => {
+  const { api } = await setup(t)
+  const payload = {
+    provider: 'mock',
+    enterToSend: true,
+    theme: 'light',
+    reducedMotion: true,
+    sidebarCollapsed: true,
+  }
+  const saved = await api('settings', payload)
+  assert.equal(saved.statusCode, 200)
+  for (const invalid of [
+    { theme: 'auto' },
+    { theme: null },
+    { theme: '"><script>' },
+    { sidebarCollapsed: 1 },
+    { reducedMotion: 'yes' },
+    { provider: 'codex' },
+    { native: true },
+  ]) {
+    assert.equal((await api('settings', { ...payload, ...invalid })).statusCode, 400)
+  }
+  assert.deepEqual((await api('settings')).json(), saved.json())
+})

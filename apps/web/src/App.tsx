@@ -1,31 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
-  ArrowRight,
+  Box,
   ChevronRight,
   CircleAlert,
   Cpu,
-  Database,
   LayoutDashboard,
-  MessageSquare,
   MessagesSquare,
-  Plus,
-  Radio,
-  RefreshCw,
+  PanelLeft,
   Settings2,
-  Square,
-  ArrowUp,
-  Terminal,
-  Box,
-  LockKeyhole,
-  Hexagon,
-  Orbit,
-  Sparkles,
-  HardDrive,
-  Server,
-  type LucideIcon,
 } from 'lucide-react'
 import * as c from '@jarvis/contracts'
 import { explain, request, useWorkspace, type Snapshot } from './client.ts'
+import { Core, href } from './ui.tsx'
+import { Conversations } from './Conversations.tsx'
+import { Overview, Providers, Settings } from './Pages.tsx'
 
 const pages = [
   ['overview', 'Overview', LayoutDashboard],
@@ -34,15 +22,10 @@ const pages = [
   ['settings', 'Settings', Settings2],
 ] as const
 type Page = (typeof pages)[number][0]
-const href = (id: string) => '#/conversations/' + id
-const format = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-})
-const stamp = (iso: string) => <time dateTime={iso}>{format.format(new Date(iso))}</time>
-const marks: LucideIcon[] = [Box, Orbit, Sparkles, Hexagon]
+
+type Preference = Partial<
+  Pick<c.Settings, 'theme' | 'reducedMotion' | 'sidebarCollapsed' | 'enterToSend'>
+>
 function route() {
   const [, name, key] = location.hash.split('/')
   return {
@@ -104,9 +87,13 @@ export function App() {
       action(async () => {
         await request(c.conversation, 'conversations/' + key + '/cancel', { turnId })
       }),
-    save: (enterToSend: boolean) =>
+    save: (change: Preference) =>
       action(async () => {
-        const settings = await request(c.settings, 'settings', { provider: 'mock', enterToSend })
+        const settings = await request(c.settings, 'settings', {
+          provider: 'mock',
+          enterToSend: data?.settings.enterToSend,
+          ...change,
+        })
         setData((old) => (old ? { ...old, settings } : old))
       }),
   }
@@ -114,12 +101,12 @@ export function App() {
     <Workspace {...{ data, page, connected, actions, busy, error: problem || error, selected: key }} />
   )
 }
-type Actions = {
+export type Actions = {
   create: () => void
   refresh: () => void
   send: (content: string, sent: () => void) => void
   cancel: (id: string) => void
-  save: (enter: boolean) => void
+  save: (change: Preference) => void
 }
 type Props = {
   data?: Snapshot
@@ -130,421 +117,135 @@ type Props = {
   error: string
   actions: Actions
 }
+
 export function Workspace({ data, page, selected, connected, busy, error, actions }: Props) {
   const disabled = busy || !connected
-  const history = data?.history?.conversation.id === selected ? data.history : null
-  const start = (
-    <button type="button" className="primary" disabled={disabled} onClick={actions.create}>
-      <Plus />
-      New conversation
-    </button>
-  )
-  const active = pages.find((item) => item[0] === page)
+  const collapsed = data?.settings.sidebarCollapsed ?? false
+  const title = pages.find((item) => item[0] === page)?.[1]
+  const main = useRef<HTMLElement>(null)
+  const previous = useRef({ page, selected })
+  useLayoutEffect(() => {
+    if (!data?.settings) return
+    document.documentElement.dataset.theme = data.settings.theme
+    document.documentElement.dataset.reduced = String(data.settings.reducedMotion)
+  }, [data?.settings])
+  useLayoutEffect(() => {
+    if (previous.current.page !== page || previous.current.selected !== selected) {
+      const back = previous.current.selected
+      previous.current = { page, selected }
+      const link =
+        page === 'conversations' && !selected && back
+          ? main.current?.querySelector<HTMLAnchorElement>('.threadList a[href="' + href(back) + '"]')
+          : null
+      if (link) link.focus()
+      else main.current?.focus({ preventScroll: true })
+    }
+  }, [page, selected])
   return (
-    <div className="shell">
-      <button type="button" className="skip" onClick={() => document.getElementById('main')?.focus()}>
+    <div className={'shell' + (collapsed ? ' collapsed' : '')}>
+      <button type="button" className="skip" onClick={() => main.current?.focus()}>
         Skip to content
       </button>
-      <aside>
-        <a className="brand" href="#/overview">
-          <img src={new URL('./mark.svg', import.meta.url).href} width="40" height="40" alt="" />
-          JARVIS
+      <aside className="rail">
+        <a className="logo" aria-label="JARVIS home" href="#/overview">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            aria-hidden="true"
+          >
+            <path d="M12 1 22 6.5v11L12 23 2 17.5v-11Z M6.5 8.5h9V15L12 17l-3.5-2v-2.5" />
+          </svg>
+          <span>JARVIS</span>
         </a>
-        <nav aria-label="Main">
+        <nav aria-label="Main" id="primary">
           {pages.map(([name, label, Icon]) => (
-            <a key={name} href={'#/' + name} aria-current={page === name ? 'page' : undefined}>
+            <a
+              className="nav"
+              key={name}
+              href={'#/' + name}
+              aria-current={page === name ? 'page' : undefined}
+              aria-label={label}
+              title={label}
+            >
               <Icon />
-              {label}
+              <span>{label}</span>
             </a>
           ))}
         </nav>
-        <div className="local">
-          <HardDrive />
-          <div>
-            Local workspace<small>Stored on this device</small>
+        <div className="base">
+          <div className={'connection ' + (connected ? 'green' : 'warn')} role="status">
+            <i className="dot" />
+            {connected ? 'Connected' : error ? 'Disconnected' : 'Connecting…'}
           </div>
+          <small>Local workspace</small>
         </div>
       </aside>
-      <main id="main" tabIndex={-1}>
-        <header>
-          <h1>{active?.[1]}</h1>
-          <span className={'connection ' + (connected ? 'green' : 'amber')}>
-            <i />
-            {connected ? 'Connected' : 'Connecting…'}
-          </span>
-        </header>
-        {error && (
-          <div role="alert">
-            <CircleAlert />
-            {error}
-            <button type="button" onClick={() => location.reload()}>
-              Reload
-            </button>
-          </div>
-        )}
-        {!data && !error && <p role="status">Opening local workspace…</p>}
-        {data && page === 'overview' && (
-          <>
-            <section className="hero">
-              <Signal />
-              <div className="intro">
-                <span className="eyebrow">
-                  <Radio /> Mock provider
-                </span>
-                <h2>{connected ? 'Workspace ready' : 'Reconnecting…'}</h2>
-                <p>Try a simulated conversation. Messages stay on this device.</p>
-                {start}
-              </div>
-            </section>
-            <div className="telemetry">
-              <span>
-                <Server /> Local server <strong>{connected ? 'Running' : 'Unknown'}</strong>
-              </span>
-              <span>
-                <Database /> SQLite <strong>{connected ? data.status.storage : 'Unknown'}</strong>
-              </span>
-              <span>
-                <LockKeyhole /> Native execution <strong>Blocked</strong>
-              </span>
-            </div>
-            <div className="grid">
-              <section className="panel">
-                <div className="row">
-                  <h2>Recent conversations</h2>
-                  <a href="#/conversations">
-                    View all <ArrowRight />
-                  </a>
-                </div>
-                <Threads rows={data.list.slice(0, 5)} selected={null} />
-              </section>
-              <section className="panel">
-                <div className="row">
-                  <h2>Providers</h2>
-                  <a href="#/providers">
-                    Details <ArrowRight />
-                  </a>
-                </div>
-                <ProviderRows providers={data.providers} />
-              </section>
-            </div>
-          </>
-        )}
-        {data && page === 'conversations' && (
-          <div className="chat">
-            <section className="panel threads">
-              {start}
-              <Threads rows={data.list} selected={selected} />
-            </section>
-            <section className="panel dialogue">
-              <div className="row">
-                <span className="identity">
-                  <Box />
-                  Mock
-                </span>
-                <span className="tag">Simulation</span>
-              </div>
-              {history ? (
-                <Chat
-                  key={history.conversation.id}
-                  history={history}
-                  enter={data.settings.enterToSend}
-                  disabled={disabled}
-                  actions={actions}
-                />
-              ) : (
-                <div className="empty">
-                  <MessagesSquare />
-                  <h2>{selected ? 'Opening conversation…' : 'Choose a conversation'}</h2>
-                  {!selected && <p>Start a new conversation or open a saved one.</p>}
-                </div>
-              )}
-            </section>
-          </div>
-        )}
-        {data && page === 'providers' && (
-          <Providers items={data.providers} disabled={disabled} refresh={actions.refresh} />
-        )}
-        {data && page === 'settings' && (
-          <section className="panel prefs">
-            <h2>Conversations</h2>
-            <div className="row">
-              <div>
-                Default provider<small>Only the local simulation is enabled.</small>
-              </div>
-              <span className="tag">Mock</span>
-            </div>
-            <label className="row">
-              <span>
-                Send with Enter
-                <small>
-                  {data.settings.enterToSend
-                    ? 'Use Shift + Enter for a new line.'
-                    : 'Use the Send button to submit.'}
-                </small>
-              </span>
-              <input
-                type="checkbox"
-                role="switch"
-                aria-checked={data.settings.enterToSend}
-                disabled={disabled}
-                checked={data.settings.enterToSend}
-                onChange={(e) => actions.save(e.target.checked)}
-              />
-            </label>
-            <h2>Local storage</h2>
-            <p>
-              Conversations and preferences are saved in SQLite on this device. Anyone with access to
-              your operating system account can read them.
-            </p>
-            <div className="row">
-              <span>Database schema</span>
-              <strong>Version {data.status.schema}</strong>
-            </div>
-          </section>
-        )}
-      </main>
-    </div>
-  )
-}
-
-function Threads({ rows, selected }: { rows: c.Summary[]; selected: string | null }) {
-  if (!rows.length)
-    return (
-      <div className="empty">
-        <MessageSquare />
-        <h3>No conversations yet</h3>
-        <p>New conversations will appear here.</p>
-      </div>
-    )
-  return (
-    <div className="threadList">
-      {rows.map((row) => (
-        <a key={row.id} href={href(row.id)} aria-current={row.id === selected ? 'true' : undefined}>
-          <MessageSquare />
-          <span>
-            <b>{row.title}</b>
-            <small>
-              {stamp(row.updatedAt)} · {row.status}
-            </small>
-          </span>
-          <ChevronRight />
-        </a>
-      ))}
-    </div>
-  )
-}
-
-function ProviderRows({ providers }: { providers: c.Providers }) {
-  return providers.map((item, i) => {
-    const Icon = marks[i] ?? Box
-    return (
-      <div key={item.id} className="provider row">
-        <span className={'symbol ' + item.id}>
-          <Icon />
-        </span>
-        <span>
-          {item.name}
-          {item.id === 'codex' && <small>Diagnostics {item.observation.diagnostic}</small>}
-        </span>
-        <span className={'status ' + item.execution}>
-          <i />
-          {item.execution}
-        </span>
-      </div>
-    )
-  })
-}
-
-function Providers({
-  items,
-  disabled,
-  refresh,
-}: {
-  items: c.Providers
-  disabled: boolean
-  refresh: () => void
-}) {
-  const o = items[1].observation
-  return (
-    <div className="grid providerGrid">
-      <section className="panel">
-        <h2>Provider access</h2>
-        <ProviderRows providers={items} />
-        <p>
-          Mock runs locally with no external usage. Antigravity, Gemini and Claude are planned
-          integrations.
-        </p>
-      </section>
-      <section className="panel">
-        <div className="row">
-          <h2>Codex diagnostics</h2>
-          <span className="tag blocked">Read only</span>
-        </div>
-        <dl>
-          {Object.entries({
-            'Codex CLI': o.version ?? o.installed,
-            Authentication: o.auth,
-            'Reported plan': o.plan,
-            'Provider route': o.route.replaceAll('_', ' ').toLowerCase(),
-            'Visible models': o.models ?? 'Unknown',
-            'Ordinary usage':
-              o.ordinaryUsage === null ? 'Unknown' : o.ordinaryUsage ? 'Allowed' : 'Unavailable',
-            Billing: items[1].billing,
-          }).map(([label, value]) => (
-            <div className="row" key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <h3>
-          <LockKeyhole /> Native execution blocked
-        </h3>
-        <p>
-          Workspace, entitlement, usage coverage, cost and tool isolation still need verification.
-          Sign-in cannot authorize a turn.
-        </p>
-        <button type="button" disabled={disabled || o.diagnostic === 'checking'} onClick={refresh}>
-          <RefreshCw />
-          {o.diagnostic === 'checking' ? 'Checking…' : 'Refresh diagnostics'}
-        </button>
-        <small>Reads account metadata through Codex. No messages are sent.</small>
-      </section>
-    </div>
-  )
-}
-
-function Chat({
-  history,
-  disabled,
-  enter,
-  actions,
-}: {
-  history: c.History
-  disabled: boolean
-  enter: boolean
-  actions: Actions
-}) {
-  const [text, setText] = useState('')
-  const log = useRef<HTMLDivElement>(null)
-  const follow = useRef(true)
-  const turn = history.turns.at(-1)
-  const active = turn?.status === 'running'
-  const last = history.messages.at(-1)
-  const progress = last?.content
-  useEffect(() => {
-    const el = log.current
-    if (el && follow.current && progress !== undefined) el.scrollTop = el.scrollHeight
-  }, [progress])
-  function submit() {
-    if (!active && !disabled && text.trim()) {
-      follow.current = true
-      actions.send(text, () => setText(''))
-    }
-  }
-  return (
-    <>
-      <div
-        className="history"
-        ref={log}
-        onScroll={(e) => {
-          const el = e.currentTarget
-          follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60
-        }}
-      >
-        {!history.messages.length && (
-          <div className="empty">
-            <Terminal />
-            <h2>Test the local stream</h2>
-            <p>Send a message for a simulated reply. Type /fail to test recovery.</p>
-          </div>
-        )}
-        {history.messages.map((m) => (
-          <article key={m.id} className={m.role}>
-            <h3>
-              {m.role === 'user' ? 'You' : 'Mock · Simulated'} {stamp(m.createdAt)}
-            </h3>
-            <p>{m.content || (m.state === 'running' ? 'Waiting…' : 'No output')}</p>
-            {m.role === 'assistant' && (
-              <small>
-                {m.state === 'failed' ? 'Failed · Send another message to try again.' : m.state}
-              </small>
-            )}
-          </article>
-        ))}
-      </div>
-      <span className="sr" role="status">
-        {turn?.status}
-      </span>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          submit()
-        }}
-      >
-        <textarea
-          rows={2}
-          maxLength={4000}
-          name="message"
-          autoComplete="off"
-          aria-label="Message"
-          placeholder="Message Mock…"
-          value={text}
-          readOnly={disabled}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (enter && e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault()
-              submit()
-            }
-          }}
-        />
-        <div className="row">
-          <small>{enter ? 'Shift + Enter for a new line' : 'Enter for a new line'}</small>
-          {active ? (
+      <div className="stage">
+        <header className="toolbar">
+          <div className="line">
             <button
               type="button"
-              key="cancel"
-              disabled={disabled}
-              onClick={() => actions.cancel(turn.id)}
+              className="quiet toggle"
+              aria-label={(collapsed ? 'Expand' : 'Collapse') + ' sidebar'}
+              aria-expanded={!collapsed}
+              aria-controls="primary"
+              disabled={disabled || !data}
+              onClick={() => actions.save({ sidebarCollapsed: !collapsed })}
             >
-              <Square />
-              Stop
+              <PanelLeft />
             </button>
-          ) : (
-            <button type="submit" className="primary" key="send" disabled={disabled || !text.trim()}>
-              Send <ArrowUp />
-            </button>
+            Workspace
+            <ChevronRight />
+            <b>{title}</b>
+          </div>
+          <div className="line">
+            <span role="status" className={'railStatus ' + (connected ? 'green' : 'warn')}>
+              <i className="dot" />
+              {connected ? 'Connected' : error ? 'Disconnected' : 'Connecting…'}
+            </span>
+            <span className="mode">
+              <Box />
+              Mock simulation
+            </span>
+          </div>
+        </header>
+        <main id="main" ref={main} tabIndex={-1} aria-label={title}>
+          {error && (
+            <div role="alert">
+              <CircleAlert />
+              {error}
+              <button type="button" onClick={() => location.reload()}>
+                Reload
+              </button>
+            </div>
           )}
-        </div>
-      </form>
-    </>
-  )
-}
-
-function Signal() {
-  return (
-    <svg className="signal" viewBox="0 0 530 260" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="wave">
-          <stop stopColor="#3192ff" stopOpacity="0" />
-          <stop offset=".43" stopColor="#53e9ff" />
-          <stop offset=".82" stopColor="#7290ff" />
-          <stop offset="1" stopColor="#9e82ff" />
-        </linearGradient>
-      </defs>
-      {Array.from({ length: 46 }, (_, i) => {
-        const t = i / 45
-        return (
-          <path
-            key={t}
-            d={`M0 ${152 + 40 * t} C135 ${92 + 220 * t},164 ${294 - 360 * t},262 ${125 + 25 * t} S398 ${-53 + 356 * t},555 ${153 - 85 * t}`}
-            stroke="url(#wave)"
-            opacity={0.78 - 0.52 * t}
-            strokeWidth=".95"
-          />
-        )
-      })}
-    </svg>
+          {!data && (
+            <div className="empty" role="status">
+              <Core state={error ? 'error' : 'starting'} />
+              {!error && 'Opening local workspace…'}
+            </div>
+          )}
+          {data &&
+            (page === 'conversations' ? (
+              <Conversations {...{ data, selected, actions, disabled, connected, error }} />
+            ) : (
+              <div key={page} className="scroll">
+                {page === 'overview' && <Overview {...{ data, connected, disabled, actions, error }} />}
+                {page === 'providers' && (
+                  <Providers
+                    items={data.providers}
+                    connected={connected}
+                    disabled={disabled}
+                    refresh={actions.refresh}
+                  />
+                )}
+                {page === 'settings' && <Settings data={data} save={actions.save} disabled={disabled} />}
+              </div>
+            ))}
+        </main>
+      </div>
+    </div>
   )
 }

@@ -93,7 +93,20 @@ export function application(options: {
     if (!healthy) throw new c.Problem('UNAVAILABLE')
   })
   for (const [path, item] of assets) {
-    app.get(path, async (_req, reply) => reply.type(item.type).send(item.content))
+    app.get(path, async (_req, reply) => {
+      reply.type(item.type)
+      if (path !== '/') return reply.send(item.content)
+      // Render only enum/boolean attributes before first paint. Keep the no-inline CSP.
+      const { theme, reducedMotion } = db.settings()
+      return reply.send(
+        Buffer.from(item.content)
+          .toString()
+          .replace(
+            '<html lang="en"',
+            `<html lang="en" data-theme="${theme}" data-reduced="${reducedMotion}"`,
+          ),
+      )
+    })
   }
   app.get('/api/health', async () => ({ ok: healthy }))
   app.get('/api/system/status', async () => {

@@ -80,16 +80,32 @@ export class Store {
     this.db.close()
   }
   settings() {
-    const row = this.db.prepare('SELECT provider,enterToSend,createdAt,updatedAt FROM settings').get()
-    if (!row || (row.enterToSend !== 0 && row.enterToSend !== 1)) throw Error('Invalid settings')
-    return settings.parse({ ...row, enterToSend: row.enterToSend === 1 })
+    const row = this.db
+      .prepare(
+        'SELECT provider,enterToSend,theme,reducedMotion,sidebarCollapsed,createdAt,updatedAt FROM settings',
+      )
+      .get()
+    if (!row) throw Error('Missing settings')
+    function flag(value: unknown) {
+      if (value !== 0 && value !== 1) throw Error('Invalid setting')
+      return value === 1
+    }
+    return settings.parse({
+      ...row,
+      enterToSend: flag(row.enterToSend),
+      reducedMotion: flag(row.reducedMotion),
+      sidebarCollapsed: flag(row.sidebarCollapsed),
+    })
   }
   save(input: unknown) {
     const data = preferences.parse(input)
     return this.atomic(() => {
+      const next = settings.parse({ ...this.settings(), ...data, updatedAt: now() })
       this.db
-        .prepare('UPDATE settings SET provider=?, enterToSend=?, updatedAt=?')
-        .run(data.provider, +data.enterToSend, now())
+        .prepare(
+          'UPDATE settings SET enterToSend=?, theme=?, reducedMotion=?, sidebarCollapsed=?, updatedAt=? WHERE singleton=1',
+        )
+        .run(+next.enterToSend, next.theme, +next.reducedMotion, +next.sidebarCollapsed, next.updatedAt)
       return this.settings()
     })
   }

@@ -1,10 +1,10 @@
 # JARVIS · Local development workspace
 
-JARVIS is a single-user development command center in progress. This M1 checkpoint runs a local website with **simulated conversations** and **read-only Codex diagnostics**. It does not send messages to an AI model, execute commands from chat or grant native access.
+JARVIS is a single-user development command center in progress. The M2 review candidate runs a local website with **simulated conversations** and **read-only Codex diagnostics**. It does not send messages to an AI model, execute commands from chat or grant native access.
 
 ## Start on Windows
 
-Use Node.js 24.11 or newer, pnpm 11 and a current browser. Open PowerShell in the repository root on `feat/m1-app-foundation`.
+Use Node.js 24.11 or newer, pnpm 11 and a current browser. Open PowerShell in the repository root on `feat/m2-design-system`.
 
 ```powershell
 pnpm install
@@ -15,10 +15,13 @@ Open **[http://127.0.0.1:4317/](http://127.0.0.1:4317/)** directly in the addres
 
 1. Choose **New conversation**. Enter a message and press Enter. Mock streams a scripted local echo. No account or API key is required.
 2. Try **Stop** while it is streaming, or send `/fail` to simulate a failure. Send another message explicitly to continue.
-3. Reopen saved histories under **Conversations**. In **Settings**, switch off **Send with Enter** to use the Send button and multiline input.
-4. **Providers** shows Mock, read-only Codex and planned integrations. Startup and **Refresh diagnostics** can start the installed Codex CLI and contact authenticated services for metadata. A missing or unsupported client leaves Mock usable. No automatic login, live thread, model turn, billing change or API fallback is available.
+3. Reopen saved messages under **Conversations**. Choose **History** on mobile. Scroll up to review earlier messages and use **Latest** to resume following. **Copy** writes a reply to your system clipboard.
+4. In **Settings**, choose Dark, Light or System, reduce motion, collapse desktop navigation or switch off **Send with Enter** for multiline input. Changes save locally. Shift + Enter inserts a line when Enter sends.
+5. **Providers** shows Mock, read-only Codex and planned integrations. Startup and **Refresh diagnostics** can start the installed Codex CLI and contact authenticated services for metadata. A missing or unsupported client leaves Mock usable. No automatic login, live thread, model turn, billing change or API fallback is available.
 
 ## Data and privacy
+
+The first M2 launch upgrades the M1 settings table in place. If you need to return to M1, back up its data directory while stopped before launching M2. M1 cannot open the newer schema. Drafts stay in tab memory while switching conversations. Reloading or leaving Conversations discards them.
 
 SQLite keeps settings, messages and attempt history in `%LOCALAPPDATA%\JARVIS\application.sqlite` on Windows or `$XDG_DATA_HOME/JARVIS/application.sqlite` (default `~/.local/share/JARVIS/application.sqlite`) elsewhere. It is plaintext. Use a private OS account and avoid entering secrets. Stop JARVIS before copying its entire data folder for backup. Keep it outside Git. The separate JARVIS-M0 protected authorization registry must remain untouched.
 
@@ -30,10 +33,10 @@ Use only on a trusted local machine. The loopback session guards against other w
 | --- | --- |
 | `pnpm install --frozen-lockfile` | Reproduce the checked-in dependencies |
 | `pnpm dev` | Build in memory and serve the website, API and WebSocket in one process |
-| `pnpm typecheck`, `pnpm lint` | Strict TypeScript for M0 and M1, Biome for M1 |
+| `pnpm typecheck`, `pnpm lint` | Strict TypeScript across the workspace and Biome for the application |
 | `pnpm test` | Run both offline groups below |
 | `pnpm test:m0` | Accepted native safety and protocol regressions |
-| `pnpm test:m1` | Application, database, HTTP, WebSocket and component tests |
+| `pnpm test:m1` | M1 and M2 application, database, HTTP, WebSocket and component tests |
 | `pnpm build` | Typecheck and produce the Vite client in apps/web/dist |
 | `pnpm test:e2e` | Isolated Playwright browser tests with screenshots in ignored .artifacts |
 | `pnpm probe:doctor`, `pnpm probe:account`, `pnpm probe:models`, `pnpm probe:usage`, `pnpm probe:routing`, `pnpm probe:activation` | Optional [read-only native checks](docs/milestones/M0.md). Keep output private. |
@@ -50,4 +53,4 @@ Tests need permission to create local child processes and bind loopback ports. B
 
 ## Project decisions
 
-[Stage A](docs/milestones/M0.3B.3A.md) is accepted. The owner approved [M1](docs/milestones/M1.md) using Mock while Stage B stays blocked. Full dashboard design belongs to M2. M3 production Codex requires separate security and billing decisions. See [current state](docs/CURRENT_STATE.md), [provider strategy](docs/PROVIDER_STRATEGY.md), [vision](docs/VISION.md) and [roadmap](docs/ROADMAP.md).
+[Stage A](docs/milestones/M0.3B.3A.md) is accepted. The owner approved [M1](docs/milestones/M1.md) using Mock while Stage B stays blocked. [M2](docs/milestones/M2.md) delivers the approved [command center and focused workspace](docs/DESIGN_SYSTEM.md) for independent review. M3 production Codex requires separate security and billing decisions. See [current state](docs/CURRENT_STATE.md), [provider strategy](docs/PROVIDER_STRATEGY.md), [vision](docs/VISION.md) and [roadmap](docs/ROADMAP.md).

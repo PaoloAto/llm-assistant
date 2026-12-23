@@ -29,7 +29,15 @@ const data: Snapshot = {
   list: [],
   history: null,
   status: { app: 'running', storage: 'connected', schema: 1 },
-  settings: { provider: 'mock', enterToSend: true, createdAt: at, updatedAt: at },
+  settings: {
+    provider: 'mock',
+    enterToSend: true,
+    theme: 'dark',
+    sidebarCollapsed: false,
+    reducedMotion: false,
+    createdAt: at,
+    updatedAt: at,
+  },
   providers: [
     { id: 'mock', name: 'Mock', execution: 'enabled', stream: true, cancel: true },
     {
@@ -198,4 +206,55 @@ test('stream reducer only accepts matching contiguous deltas and ignores duplica
   ]) {
     assert.equal(appendDelta(next, { ...delta, ...bad }), null)
   }
+})
+test('diagnostics separate failed validation from unavailable metadata and stale results', () => {
+  const validation = structuredClone(data)
+  validation.providers[1].observation.failure = 'validation'
+  const html = render({ page: 'providers', data: validation })
+  assert.match(html, /Protocol validation failed/)
+  assert.doesNotMatch(html, /0\.18|unsupported version|Signed out/)
+  assert.match(html, /Visible models<\/dt><dd>Unknown/)
+  assert.match(html, /Native execution blocked/)
+  assert.doesNotMatch(render({ page: 'providers' }), /Protocol validation failed/)
+  assert.match(render({ page: 'providers', connected: false }), /Stale · last known results/)
+})
+test('known zero, partial metadata and sign-in cannot enable execution', () => {
+  const sample = structuredClone(data)
+  Object.assign(sample.providers[1].observation, {
+    auth: 'chatgpt',
+    models: 0,
+    ordinaryUsage: true,
+    diagnostic: 'partial',
+  })
+  const html = render({ page: 'providers', data: sample })
+  assert.match(html, /Visible models<\/dt><dd>0/)
+  assert.match(html, /Diagnostics partial/)
+  assert.match(html, /ChatGPT/)
+  assert.match(html, /No grant/)
+  assert.match(html, /Native execution blocked/)
+  assert.match(html, /Billing<\/dt><dd>unverified/)
+})
+test('pending selection with unrelated history never exposes the previous title or message', () => {
+  const id = randomUUID()
+  const html = render({
+    page: 'conversations',
+    selected: randomUUID(),
+    data: {
+      ...data,
+      history: {
+        conversation: {
+          id,
+          provider: 'mock',
+          title: 'Wrong conversation',
+          status: 'empty',
+          createdAt: at,
+          updatedAt: at,
+        },
+        messages: [],
+        turns: [],
+      },
+    },
+  })
+  assert.match(html, /Opening conversation/)
+  assert.doesNotMatch(html, /Wrong conversation|textarea/)
 })

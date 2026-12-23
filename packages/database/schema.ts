@@ -3,8 +3,8 @@ import { existsSync, lstatSync, mkdirSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 
-export const version = 1
-const initial = `
+export const version = 2
+export const initial = `
 CREATE TABLE settings (
  singleton INTEGER PRIMARY KEY CHECK(singleton=1),
  provider TEXT NOT NULL CHECK(provider='mock'),
@@ -36,6 +36,13 @@ CREATE TABLE messages (
 PRAGMA user_version=1;
 `
 
+const personalize = `
+ALTER TABLE settings ADD COLUMN theme TEXT NOT NULL DEFAULT 'dark' CHECK(theme IN ('dark','light','system'));
+ALTER TABLE settings ADD COLUMN reducedMotion INTEGER NOT NULL DEFAULT 0 CHECK(reducedMotion IN (0,1));
+ALTER TABLE settings ADD COLUMN sidebarCollapsed INTEGER NOT NULL DEFAULT 0 CHECK(sidebarCollapsed IN (0,1));
+PRAGMA user_version=2;
+`
+
 function definition(db: DatabaseSync) {
   return JSON.stringify(
     db.prepare('SELECT type,name,sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY name').all(),
@@ -47,10 +54,16 @@ export function migrate(db: DatabaseSync) {
     db.exec(initial)
     const now = new Date().toISOString()
     db.prepare("INSERT INTO settings VALUES(1,'mock',1,?,?)").run(now, now)
-  } else if (current !== version) throw Error('Unsupported storage')
+  } else if (current !== 1 && current !== version) throw Error('Unsupported storage')
   const reference = new DatabaseSync(':memory:')
   try {
     reference.exec(initial)
+    // Store owns the transaction through full row and history validation.
+    if (current !== version) {
+      if (definition(db) !== definition(reference)) throw Error('Invalid legacy storage')
+      db.exec(personalize)
+    }
+    reference.exec(personalize)
     if (
       definition(db) !== definition(reference) ||
       db.prepare('PRAGMA integrity_check').get()?.integrity_check !== 'ok' ||
@@ -60,7 +73,7 @@ export function migrate(db: DatabaseSync) {
   } finally {
     reference.close()
   }
-  return current === 0
+  return current !== version
 }
 
 function inside(parent: string, child: string) {
