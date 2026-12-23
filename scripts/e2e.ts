@@ -380,6 +380,17 @@ test('M2-09 mobile history restores focus and draft across keyboard-sized resize
   assert.equal(await page.locator('article').count(), 8)
 })
 
+async function newConversationFromHistory() {
+  await nav('Conversations')
+  await page.waitForURL(`${url}#/conversations`)
+  // The outgoing mobile toolbar can still expose a button with the same name
+  // until React commits the history view. Only click the destination control.
+  const threads = page.locator('.chat.choosing .threads')
+  await threads.waitFor()
+  await threads.getByRole('button', { name: 'New conversation', exact: true }).click()
+  await page.locator('.chat.selected .history .empty').waitFor()
+}
+
 test('M2-10 keyboard navigation, system theme, zoom reflow and motion overrides', async () => {
   await page.setViewportSize({ width: 1280, height: 720 })
   const settings = page.getByRole('navigation').getByRole('link', { name: 'Settings' })
@@ -422,8 +433,7 @@ test('M2-10 keyboard navigation, system theme, zoom reflow and motion overrides'
   )
   // A 1280 x 720 window at 200% layout zoom offers a 640 x 360 CSS viewport.
   await page.setViewportSize({ width: 640, height: 360 })
-  await nav('Conversations')
-  await button('New conversation').click()
+  await newConversationFromHistory()
   await editor().fill('Reduced motion test')
   await button('Send').click()
   await page.locator('.subject [role=status]').getByText('streaming').waitFor()
@@ -437,8 +447,7 @@ test('M2-10 keyboard navigation, system theme, zoom reflow and motion overrides'
 
 test('M2-11 untrusted long lines, scroll control and explicit copy', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await nav('Conversations')
-  await button('New conversation').click()
+  await newConversationFromHistory()
   const prompt = 'Inspect this example\n<img src=x onerror="alert(1)"> ' + 'word'.repeat(450)
   await editor().fill(prompt)
   await button('Send').click()
