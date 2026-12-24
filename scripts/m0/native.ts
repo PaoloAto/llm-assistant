@@ -6,6 +6,7 @@ import { delimiter, isAbsolute, join, normalize } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { Rpc, RpcError, filteredVariable, validate } from './rpc.ts'
+import { checkResponse, checkRoute, identify, profiles, verifyVersion } from './compatibility.ts'
 
 const windows = process.platform === 'win32'
 function find(names: string[]) {
@@ -31,6 +32,7 @@ export const restrictedArgs = Object.freeze([
     'project_doc_max_bytes=0', 'mcp_servers={}', 'plugins={}']
     .flatMap(setting => ['-c', setting]),
 ])
+// Historical evidence pin in readiness.ts. Diagnostic recognition never extends it.
 export const supportedVersion = 'codex-cli 0.179.0'
 function requireMatch(ok: unknown): asserts ok {
   if (!ok) throw new RpcError('PROTOCOL_VALIDATION_FAILED')
@@ -72,24 +74,30 @@ const executable = z.strictObject({
 })
 // A comparison only. Passing this check never issues an execution capability.
 export function checkLaunch(expected: unknown, observed: unknown, cli: string, argv: readonly string[]) {
-  requireMatch(isDeepStrictEqual(validate(executable, expected), validate(executable, observed))
-    && cli === supportedVersion && isDeepStrictEqual(argv, diagnosticArgs))
+  compare(expected, observed, cli, argv, diagnosticArgs)
 }
 
 export function checkRestrictedLaunch(expected: unknown, observed: unknown, cli: string, argv: readonly string[]) {
-  requireMatch(isDeepStrictEqual(validate(executable, expected), validate(executable, observed))
-    && cli === supportedVersion && isDeepStrictEqual(argv, restrictedArgs))
+  compare(expected, observed, cli, argv, restrictedArgs)
+}
+
+function compare(expected: unknown, observed: unknown, cli: string, argv: readonly string[], args: readonly string[]) {
+  const pin = validate(executable, expected)
+  requireMatch(isDeepStrictEqual(pin, validate(executable, observed))
+    && profiles.some(p => cli === p.cli && pin.digest === p.binary) && isDeepStrictEqual(argv, args))
 }
 
 const hello = { clientInfo: { name: 'jarvis_m0', title: 'JARVIS', version: '0.0.1' }, capabilities: null }
 const page = z.strictObject({ limit: z.literal(5), cursor: z.string().min(1).optional(), includeHidden: z.literal(false) })
 const request = z.strictObject({ id: z.int().positive(), method: z.string(), params: z.record(z.string(), z.unknown()) })
-export function diagnosticWire(value: unknown, cwd: string, repository: string) {
+export function diagnosticWire(value: unknown, cwd: string, repository: string, managed = false) {
   if (isDeepStrictEqual(value, { method: 'initialized' })) return
   const parsed = validate(request, value)
   requireMatch(isDeepStrictEqual(parsed, value))
   const { method, params } = parsed
   const exact = (p: object) => isDeepStrictEqual(params, p)
+  if ((method === 'model/list' || method === 'account/rateLimits/read') && !managed)
+    throw new RpcError('CHATGPT_REQUIRED')
   switch (method) {
     case 'initialize': return requireMatch(exact(hello))
     case 'account/read': return requireMatch(exact({ refreshToken: false }))
@@ -130,9 +138,11 @@ export function openRestrictedInspection() {
 // A restricted process is not an execution capability.
 function inspectLaunch(profile: typeof diagnosticArgs) {
   const pin = discover()
-  const cli = execFileSync(pin.resolved, ['--version'], {
+  const release = identify(pin.digest, process.platform, process.arch)
+  if (!nativeEnvironment(Object.keys(process.env))) throw new RpcError('ROUTE_BLOCKED')
+  const cli = verifyVersion(release, execFileSync(pin.resolved, ['--version'], {
     encoding: 'utf8', stdio: ['ignore','pipe','ignore'], timeout: 10000, windowsHide: true,
-  }).trim()
+  }))
   function verifyLaunch() {
     if (profile === diagnosticArgs) checkLaunch(pin, discover(), cli, profile)
     else checkRestrictedLaunch(pin, discover(), cli, profile)
@@ -141,10 +151,11 @@ function inspectLaunch(profile: typeof diagnosticArgs) {
   const repository = process.cwd()
   const cwd = mkdtempSync(join(realpathSync(tmpdir()), 'jarvis-m0-'))
   let rpc: Rpc
+  let managed = false
   try {
     const argv = [...profile]
     launches.add(argv)
-    rpc = new Rpc(pin.resolved, argv, cwd, value => diagnosticWire(value, cwd, repository))
+    rpc = new Rpc(pin.resolved, argv, cwd, value => diagnosticWire(value, cwd, repository, managed))
   } catch (e) {
     rmdirSync(cwd)
     throw e
@@ -154,6 +165,7 @@ function inspectLaunch(profile: typeof diagnosticArgs) {
   let started = false
   let user: string | undefined
   let identityReported = false
+  let policy: unknown
   return Object.freeze({
     cwd, cli,
     verifyLaunch,
@@ -161,19 +173,27 @@ function inspectLaunch(profile: typeof diagnosticArgs) {
       requireMatch(!started && !closing)
       started = true
       verifyLaunch()
-      validate(z.object({ userAgent: z.string().min(1) }), await rpc.call('initialize', hello))
+      checkResponse('initialize', await rpc.call('initialize', hello))
       rpc.send({ method: 'initialized' })
+      const config = await rpc.call('config/read', { includeLayers: true })
+      policy = await rpc.call('configRequirements/read')
+      checkRoute(config, policy)
       initialized = true
     },
     async call(method: string, params?: object) {
-      requireMatch(initialized && !closing && method !== 'initialize' && method !== 'initialized')
+      requireMatch(initialized && !closing && typeof method === 'string'
+        && method !== 'initialize' && method !== 'initialized')
+      if (method === 'account/read') managed = false
       const result = await rpc.call(method, params)
+      const chatgpt = checkResponse(method, result)
+      if (method === 'config/read') checkRoute(result, policy)
       if (method === 'account/read') {
         const identity = validate(z.object({ userId: z.string().min(1).nullish() }), result)
         const current = identity.userId ? createHash('sha256').update(identity.userId).digest('hex') : undefined
         requireMatch(!identityReported || current === user)
         user = current
         identityReported = true
+        managed = chatgpt
       }
       return result
     },

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { RpcError, validate } from './rpc.ts'
 import { agyPresent, openDiagnostics } from './native.ts'
-import { authentication, models, usage } from './diagnostics.ts'
+import { authentication, models, readAccount, usage } from './diagnostics.ts'
 import { inspectCandidate } from './native-conversation.ts'
 import { routing } from './routing.ts'
 
@@ -44,6 +44,7 @@ async function main() {
     } else {
       const run = { account: authentication, models, usage }[command]
       if (!run) throw Error()
+      if (command !== 'account') await readAccount(client)
       console.log(JSON.stringify(await run(client), null, 2))
     }
     if (rpc.failure) throw rpc.failure

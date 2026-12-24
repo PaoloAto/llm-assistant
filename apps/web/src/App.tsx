@@ -36,7 +36,7 @@ function route() {
 
 export function App() {
   const [{ page, key }, navigate] = useState(route)
-  const { data, connected, problem, setData } = useWorkspace(key)
+  const { data, connected, problem, settingsSaved } = useWorkspace(key)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
@@ -94,7 +94,7 @@ export function App() {
           enterToSend: data?.settings.enterToSend,
           ...change,
         })
-        setData((old) => (old ? { ...old, settings } : old))
+        settingsSaved(settings)
       }),
   }
   return (

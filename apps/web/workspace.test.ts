@@ -234,6 +234,42 @@ test('known zero, partial metadata and sign-in cannot enable execution', () => {
   assert.match(html, /Native execution blocked/)
   assert.match(html, /Billing<\/dt><dd>unverified/)
 })
+test('unreviewed executable is unsupported without a guessed version or zero usage', () => {
+  const sample = structuredClone(data)
+  Object.assign(sample.providers[1].observation, { installed: 'detected', failure: 'unsupported' })
+  const html = render({ page: 'providers', data: sample })
+  assert.match(html, /Unsupported Codex build or platform/)
+  for (const label of ['CLI version', 'Visible models', 'Ordinary usage'])
+    assert.ok(html.includes(`${label}</dt><dd>Unknown`))
+  assert.match(html, /Native execution blocked/)
+  assert.match(render({ data: sample }), /Local simulation ready/)
+})
+test('read-only compatibility, stale results and blocked native execution remain distinct', () => {
+  const sample = structuredClone(data)
+  Object.assign(sample.providers[1].observation, {
+    installed: 'detected',
+    version: '0.180.0',
+    compatibility: 'diagnostics',
+    diagnostic: 'available',
+    auth: 'chatgpt',
+    models: 3,
+    ordinaryUsage: true,
+  })
+  for (const connected of [true, false]) {
+    const html = render({ page: 'providers', data: sample, connected })
+    assert.match(html, connected ? /Diagnostics available/ : /Stale · last known results/)
+    for (const value of ['0.180.0', 'Read-only diagnostics', 'No grant', 'Native execution blocked'])
+      assert.ok(html.includes(value))
+  }
+})
+test('an unverified route has its own explanation and cannot enable native use', () => {
+  const sample = structuredClone(data)
+  sample.providers[1].observation.failure = 'route'
+  const html = render({ page: 'providers', data: sample })
+  assert.match(html, /standard OpenAI route could not be verified/)
+  assert.doesNotMatch(html, /Unsupported Codex|Read-only diagnostics/)
+  assert.match(html, /Native execution blocked/)
+})
 test('pending selection with unrelated history never exposes the previous title or message', () => {
   const id = randomUUID()
   const html = render({

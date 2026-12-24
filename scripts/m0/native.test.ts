@@ -9,7 +9,8 @@ import { isControlled } from './experiment.ts'
 import { Conversation } from './conversation.ts'
 import type { SyntheticTransport } from './protocol.ts'
 
-const exe = { path: 'fixture', resolved: 'fixture', digest: '0'.repeat(64), fileId: 'test' }
+const exe = { path: 'fixture', resolved: 'fixture',
+  digest: 'a6820f2e507da17ca63f7d27b0ab1dae8481895f99f8f3192924c6c0fddd2213', fileId: 'test' }
 const version = 'codex-cli 0.179.0'
 const args = ['app-server','--stdio']
 test('native path, file identity, digest, version and launch arguments must match', () => {
@@ -36,7 +37,7 @@ test('no user-selected executable, native RPC injection, environment flag or reh
 })
 test('native read-only wire rejects custom serialization, refresh, arbitrary paths and thread operations', () => {
   const verify = (method: string, params: object) =>
-    diagnosticWire(JSON.parse(JSON.stringify({ id: 1, method, params })), 'empty', 'repo')
+    diagnosticWire(JSON.parse(JSON.stringify({ id: 1, method, params })), 'empty', 'repo', true)
   verify('account/read', { refreshToken: false })
   verify('config/read', { includeLayers: true, cwd: 'repo' })
   for (const m of ['thread/start','thread/resume','thread/turns/list','turn/start','turn/interrupt',

@@ -1,10 +1,10 @@
 # JARVIS · Local development workspace
 
-JARVIS is a single-user development command center in progress. The M2 review candidate runs a local website with **simulated conversations** and **read-only Codex diagnostics**. It does not send messages to an AI model, execute commands from chat or grant native access.
+JARVIS is a single-user development command center in progress. The local website offers **simulated conversations** and **read-only Codex diagnostics**. It does not send messages to an AI model, execute commands from chat or grant native access.
 
 ## Start on Windows
 
-Use Node.js 24.11 or newer, pnpm 11 and a current browser. Open PowerShell in the repository root on `feat/m2-design-system`.
+Use Node.js 24.11 or newer, pnpm 11 and a current browser. Open PowerShell in the repository root.
 
 ```powershell
 pnpm install
@@ -49,8 +49,9 @@ Tests need permission to create local child processes and bind loopback ports. B
 - **Port in use** — close the previous instance. For a different port, run `$env:JARVIS_PORT='4318'` before `pnpm dev` and use the printed URL. A second server cannot share an open database.
 - **Browser or session issue** — paste the address directly, allow cookies and JavaScript, and reload. Links from unrelated sites, embedded pages and alternative hostnames are refused. Set `$env:JARVIS_NO_OPEN='1'` to suppress automatic opening.
 - **Cannot open storage** — check local permissions, available disk space and other instances. Preserve the folder. Do not delete a database to fix a version or integrity problem. Restore a verified compatible backup with the server stopped.
-- **Website build failure** — run `pnpm build` for compiler details. For unavailable diagnostics verify the trusted CLI installation with `pnpm probe:doctor`. M0 currently pins Codex CLI 0.179.0. No upgrade or sign-in is automatic.
+- **Website build failure** — run `pnpm build` for compiler details.
+- **Unavailable diagnostics** — see the [reviewed Codex profiles](docs/milestones/M0.COMPAT.1.md). Only the pinned Windows x64 binaries for 0.179.0 and 0.180.0 can launch. Check a trusted installation with `pnpm probe:doctor`. Unknown builds are blocked before version discovery. Keep using Mock pending review. No automatic upgrades, downgrades or sign-in.
 
 ## Project decisions
 
-[Stage A](docs/milestones/M0.3B.3A.md) is accepted. The owner approved [M1](docs/milestones/M1.md) using Mock while Stage B stays blocked. [M2](docs/milestones/M2.md) delivers the approved [command center and focused workspace](docs/DESIGN_SYSTEM.md) for independent review. M3 production Codex requires separate security and billing decisions. See [current state](docs/CURRENT_STATE.md), [provider strategy](docs/PROVIDER_STRATEGY.md), [vision](docs/VISION.md) and [roadmap](docs/ROADMAP.md).
+[Stage A](docs/milestones/M0.3B.3A.md), [M1](docs/milestones/M1.md) and [M2.H1](docs/milestones/M2.md) are accepted for their respective scopes. Stage B remains blocked. M3 production Codex requires separate security and billing decisions. See [current state](docs/CURRENT_STATE.md), [design system](docs/DESIGN_SYSTEM.md), [provider strategy](docs/PROVIDER_STRATEGY.md), [vision](docs/VISION.md) and [roadmap](docs/ROADMAP.md).

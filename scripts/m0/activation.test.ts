@@ -13,7 +13,8 @@ import { grantFor, temporaryRegistry } from './fixtures/registry.ts'
 import { responses } from './fixtures/responses.ts'
 
 test('restricted profile pins actual launch identity, version, argument order and feature disables', () => {
-  const exe = { path: 'fixture', resolved: 'fixture', digest: 'a'.repeat(64), fileId: 'file' }
+  const exe = { path: 'fixture', resolved: 'fixture',
+    digest: 'a6820f2e507da17ca63f7d27b0ab1dae8481895f99f8f3192924c6c0fddd2213', fileId: 'file' }
   checkRestrictedLaunch(exe, structuredClone(exe), supportedVersion, [...restrictedArgs])
   for (const args of [diagnosticArgs, [...restrictedArgs].reverse(), [...restrictedArgs, '--enable', 'apps']])
     assert.throws(() => checkRestrictedLaunch(exe, exe, supportedVersion, args))
@@ -27,7 +28,8 @@ test('candidate observations use read-only calls, project no identity and cannot
   const data = responses()
   const calls: string[] = []
   const report = await profileMonitor()({ async call(method, params = {}) {
-    diagnosticWire(JSON.parse(JSON.stringify({ id: 1, method, params })), 'clean', 'repository')
+    diagnosticWire(JSON.parse(JSON.stringify({ id: 1, method, params })), 'clean', 'repository',
+      calls.includes('account/read'))
     calls.push(method)
     return data[method as keyof typeof data]
   } }, 'clean', [])

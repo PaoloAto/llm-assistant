@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as c from '@jarvis/contracts'
 
 export async function request<T>(schema: c.Schema<T>, path: string, body?: unknown) {
@@ -63,7 +63,14 @@ export function appendDelta(h: c.History, frame: Extract<c.Change, { type: 'mess
 // Never replay a command. Duplicate frames can only cause an extra read.
 export function useWorkspace(key: string | null) {
   const [data, setData] = useState<Snapshot>()
-  const [connected, setConnected] = useState(false)
+  // A new route renders before the previous subscription effect is cleaned up.
+  // null is a valid workspace subscription. undefined means disconnected.
+  const [subscribed, setSubscribed] = useState<string | null>()
+  const lastSave = useRef<c.Settings | null>(null)
+  function settingsSaved(settings: c.Settings) {
+    lastSave.current = settings
+    setData((old) => (old ? { ...old, settings } : old))
+  }
   const [problem, setProblem] = useState('')
   useEffect(() => {
     let disposed = false
@@ -86,6 +93,7 @@ export function useWorkspace(key: string | null) {
         try {
           while (dirty && current()) {
             const everything = full
+            const saveAtStart = lastSave.current
             dirty = false
             full = false
             const [history, base] = await Promise.all([
@@ -102,16 +110,18 @@ export function useWorkspace(key: string | null) {
             if (!current()) return
             snapshot = history
             if (base) {
-              const [status, providers, list, settings] = base
+              const [status, providers, list, fetched] = base
+              // A successful PATCH can overtake this snapshot's settings GET.
+              const settings = lastSave.current === saveAtStart ? fetched : (lastSave.current ?? fetched)
               setData({ status, providers, list, settings, history })
             } else setData((old) => (old ? { ...old, history } : old))
             setProblem('')
-            setConnected(ready)
+            setSubscribed(ready ? key : undefined)
           }
         } catch (error) {
           if (current()) {
             snapshot = null
-            setConnected(false)
+            setSubscribed(undefined)
             setProblem(explain(error))
           }
         } finally {
@@ -147,12 +157,12 @@ export function useWorkspace(key: string | null) {
       ws.onclose = () => {
         if (!current()) return
         generation++
-        setConnected(false)
+        setSubscribed(undefined)
         setProblem('Connection lost. Reconnecting… Reload if the server restarted.')
         retry = window.setTimeout(connect, 2500)
       }
     }
-    setConnected(false)
+    setSubscribed(undefined)
     setProblem('')
     connect()
     return () => {
@@ -161,5 +171,5 @@ export function useWorkspace(key: string | null) {
       socket?.close()
     }
   }, [key])
-  return { data, connected, problem, setData }
+  return { data, connected: subscribed === key, problem, settingsSaved }
 }

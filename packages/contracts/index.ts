@@ -76,7 +76,8 @@ export const observation = z.strictObject({
   route: z.enum(['STANDARD_OPENAI', 'MANAGED_SELECTION', 'CUSTOM_PROVIDER', 'UNKNOWN']),
   models: z.int().nonnegative().nullable(),
   ordinaryUsage: z.boolean().nullable(),
-  failure: z.literal('validation').optional(),
+  compatibility: z.literal('diagnostics').optional(),
+  failure: z.enum(['validation', 'unsupported', 'route']).optional(),
   diagnostic: z.enum(['checking', 'available', 'partial', 'unavailable']),
 })
 export type Observation = z.infer<typeof observation>

@@ -3,6 +3,7 @@ import { parentPort } from 'node:worker_threads'
 import { observation, type Observation } from '@jarvis/contracts'
 import { authentication, models, usage } from '../../scripts/m0/diagnostics.ts'
 import { openDiagnostics } from '../../scripts/m0/native.ts'
+import { RpcError } from '../../scripts/m0/rpc.ts'
 import { unknown } from './index.ts'
 
 async function inspect() {
@@ -15,25 +16,38 @@ async function inspect() {
   parentPort?.once('message', abort)
   try {
     await rpc.initialize()
-    const [account, catalog, meter] = await Promise.allSettled([
-      authentication(rpc),
-      models(rpc),
-      usage(rpc),
-    ])
-    if (account.status === 'fulfilled') {
-      const a = account.value
-      result.auth = observation.shape.auth.parse(a.method)
-      result.plan = a.planType
-      result.route = observation.shape.route.parse(a.providerEvidence.classification)
+    result.compatibility = 'diagnostics'
+    const a = await authentication(rpc)
+    result.auth = observation.shape.auth.parse(a.method)
+    result.plan = a.planType
+    result.route = observation.shape.route.parse(a.providerEvidence.classification)
+    result.diagnostic = 'partial'
+    if (a.method === 'chatgpt' && a.requiresOpenaiAuth && a.provider === 'openai') {
+      const [catalog, meter] = await Promise.allSettled([models(rpc), usage(rpc)])
+      if (catalog.status === 'fulfilled') result.models = catalog.value.visible.length
+      if (meter.status === 'fulfilled') result.ordinaryUsage = meter.value.ordinaryUsageAllowed
+      if (
+        catalog.status === 'fulfilled' &&
+        meter.status === 'fulfilled' &&
+        meter.value.usageAvailability === 'AVAILABLE'
+      )
+        result.diagnostic = 'available'
+      if (
+        [catalog, meter].some(
+          (item) =>
+            item.status === 'rejected' &&
+            item.reason instanceof RpcError &&
+            item.reason.code === 'PROTOCOL_VALIDATION_FAILED',
+        )
+      )
+        result.failure = 'validation'
     }
-    if (catalog.status === 'fulfilled') result.models = catalog.value.visible.length
-    if (meter.status === 'fulfilled') result.ordinaryUsage = meter.value.ordinaryUsageAllowed
-    if (!rpc.failure)
-      result.diagnostic = [account, catalog, meter].every((item) => item.status === 'fulfilled')
-        ? 'available'
-        : 'partial'
-  } catch {
+    if (rpc.failure) throw rpc.failure
+  } catch (error) {
     result.diagnostic = 'unavailable'
+    if (error instanceof RpcError && error.code === 'ROUTE_BLOCKED') result.failure = 'route'
+    if (error instanceof RpcError && error.code === 'PROTOCOL_VALIDATION_FAILED')
+      result.failure = 'validation'
   } finally {
     clearTimeout(timer)
     parentPort?.off('message', abort)
@@ -47,6 +61,10 @@ inspect()
     const result = unknown()
     if (error?.code === 'PROCESS_START_FAILED') result.installed = 'not detected'
     if (error?.code === 'PROTOCOL_VALIDATION_FAILED') result.failure = 'validation'
+    if (error?.code === 'UNSUPPORTED_INSTALLATION' || error?.code === 'ROUTE_BLOCKED') {
+      result.installed = 'detected'
+      result.failure = error.code === 'ROUTE_BLOCKED' ? 'route' : 'unsupported'
+    }
     parentPort?.postMessage(result)
   })
   .finally(() => parentPort?.close())

@@ -50,6 +50,22 @@ test('provider refresh is read-only, throttled and fail closed', async (t) => {
   assert.equal((await api(path, {})).statusCode, 409)
   assert.equal((await api('providers')).json()[1].observation.diagnostic, 'unavailable')
 })
+test('unavailable diagnostics preserve Mock storage and reject client-supplied profiles', async (t) => {
+  const { api, create } = await setup(t)
+  const path = 'providers/codex/diagnostics'
+  for (const body of [{ version: '0.180.0' }, { execution: 'enabled' }, { grant: true }, { args: [] }])
+    assert.equal((await api(path, body)).statusCode, 400)
+  assert.equal((await api(path, {})).statusCode, 200)
+  const info = (await api('providers')).json()[1]
+  assert.equal(info.observation.diagnostic, 'unavailable')
+  assert.equal(info.execution, 'blocked')
+  assert.equal(
+    (await api('conversations', { provider: 'codex', requestId: randomUUID() })).statusCode,
+    400,
+  )
+  const chat = await create()
+  assert.equal((await api(chat)).json().conversation.provider, 'mock')
+})
 test('create, list, send, complete and retrieve history with durable request IDs', async (t) => {
   const { api, create, events } = await setup(t)
   const path = await create()

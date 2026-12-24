@@ -411,8 +411,16 @@ test('M2-10 keyboard navigation, system theme, zoom reflow and motion overrides'
   await page.getByRole('combobox', { name: 'Theme', disabled: false }).waitFor()
   await page.keyboard.press('Tab')
   await page.locator('select:focus').waitFor()
+  const saved = page.waitForResponse(
+    (r) => r.url() === `${url}api/settings` && r.request().method() === 'PATCH',
+  )
   await page.keyboard.press('End')
+  const response = await saved
+  assert.equal(response.status(), 200)
+  assert.equal(response.request().postDataJSON().theme, 'system')
+  assert.equal((await response.json()).theme, 'system')
   await page.locator('html[data-theme=system]').waitFor()
+  assert.equal(await page.getByRole('combobox', { name: 'Theme' }).inputValue(), 'system')
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
     await page.waitForFunction(
@@ -520,4 +528,48 @@ test('M2-12 a dropped subscription reconciles the committed stream without a rep
   } finally {
     await tab.close()
   }
+})
+
+test('M2-02 a delayed workspace read cannot revert a keyboard theme save', {
+  timeout: 20000,
+}, async () => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await nav('Settings')
+  const theme = page.getByRole('combobox', { name: 'Theme', disabled: false })
+  await theme.waitFor()
+  const path = `${url}api/settings`
+  const release = Promise.withResolvers<void>()
+  const old = Promise.withResolvers<string>()
+  await page.route(
+    path,
+    async (route) => {
+      const response = await route.fetch()
+      old.resolve((await response.json()).theme)
+      await release.promise
+      await route.fulfill({ response })
+    },
+    { times: 1 },
+  )
+  const headers = { origin: server.session.origin, 'x-jarvis': '1' }
+  // A second client creates a Mock chat, invalidating the catalog. Hold only the
+  // settings part of that snapshot, then let the user's keyboard save overtake it.
+  const created = await page.request.post(`${url}api/conversations`, {
+    headers,
+    data: { provider: 'mock', requestId: crypto.randomUUID() },
+  })
+  const { id } = await created.json()
+  try {
+    assert.equal(await old.promise, 'system')
+    await theme.press('Home')
+    await page.locator('html[data-theme=dark]').waitFor()
+  } finally {
+    release.resolve()
+  }
+  await nav('Overview')
+  await page.locator(`a[href="#/conversations/${id}"]`).waitFor()
+  await nav('Settings')
+  assert.equal(await theme.inputValue(), 'dark')
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
+  assert.equal((await (await page.request.get(path, { headers })).json()).theme, 'dark')
+  assert.deepEqual(errors, [])
 })

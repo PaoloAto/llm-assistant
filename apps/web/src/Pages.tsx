@@ -170,7 +170,21 @@ export function Providers({
   const [, codex, ...planned] = items
   const o = codex.observation
   const checking = o.diagnostic === 'checking'
-  const failed = o.failure === 'validation'
+  const failure =
+    o.failure &&
+    {
+      validation: 'Protocol validation failed. Client compatibility could not be verified.',
+      unsupported: 'Unsupported Codex build or platform. Diagnostics are blocked.',
+      route: 'The standard OpenAI route could not be verified. Diagnostics are blocked.',
+    }[o.failure]
+  const compatibility =
+    o.failure === 'unsupported'
+      ? 'Unsupported'
+      : o.failure === 'validation'
+        ? 'Validation failed'
+        : o.compatibility === 'diagnostics'
+          ? 'Read-only diagnostics'
+          : 'Unverified'
   const usage = o.ordinaryUsage === null ? null : o.ordinaryUsage ? 'Allowed' : 'Unavailable'
   const auth = {
     chatgpt: 'ChatGPT',
@@ -202,7 +216,7 @@ export function Providers({
           <div className="box">
             <div className="block">
               <div className="between">
-                <strong className={failed ? 'warn' : ''} role="status">
+                <strong className={failure ? 'warn' : ''} role="status">
                   {connected ? 'Diagnostics ' + o.diagnostic : 'Stale · last known results'}
                 </strong>
                 <button type="button" onClick={refresh} disabled={disabled || checking}>
@@ -211,13 +225,12 @@ export function Providers({
                 </button>
               </div>
               <p>
-                {failed
-                  ? 'Protocol validation failed. Client compatibility could not be verified.'
-                  : checking
+                {failure ??
+                  (checking
                     ? 'Checking the local client…'
                     : o.diagnostic === 'unavailable'
                       ? 'No verified client response. Check the local installation.'
-                      : 'These results describe the last check only.'}
+                      : 'These results describe the last check only.')}
               </p>
               <small>Refresh reads metadata through Codex. No messages are sent.</small>
             </div>
@@ -226,7 +239,7 @@ export function Providers({
               rows={{
                 Installation: o.installed,
                 'CLI version': o.version,
-                Compatibility: failed ? 'Validation failed' : 'Unverified',
+                Compatibility: compatibility,
                 'Provider route': o.route.replaceAll('_', ' ').toLowerCase(),
               }}
             />

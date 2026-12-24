@@ -15,8 +15,9 @@ export const requirementsSchema = z.object({ requirements: z.object({
 
 const name = z.object({ type: z.string() })
 const layer = z.object({ name, disabledReason: z.string().nullish() })
+export const origins = z.record(z.string(), z.object({ name }))
 export const configuration = configSchema.extend({
-  origins: z.record(z.string(), z.object({ name })).nullish(),
+  origins: origins.nullish(),
   layers: z.array(layer).nullish(),
 })
 type Settings = z.infer<typeof configuration>

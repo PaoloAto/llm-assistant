@@ -46,7 +46,7 @@ Except for minimal health, API callers must present the cookie and `X-Jarvis: 1`
 | POST conversations/:id/messages | Submit content with a requestId |
 | POST conversations/:id/cancel | Cancel by turnId |
 
-The root document includes the validated theme enum and motion boolean as HTML data attributes before CSS loads. No inline script, change to CSP or browser persistence is needed. [Design conventions](DESIGN_SYSTEM.md) cover navigation, labeled activity, presentation and reflow. The worker can project a single validation-failure category when the existing diagnostic opening fails with a protocol validation code. It exposes neither the exception nor any unsupported version guess.
+The root document includes the validated theme enum and motion boolean as HTML data attributes before CSS loads. No inline script, change to CSP or browser persistence is needed. [Design conventions](DESIGN_SYSTEM.md) cover navigation, labeled activity, presentation and reflow. The worker projects read-only [compatibility](milestones/M0.COMPAT.1.md) separately from diagnostic completeness. Unsupported installation, route veto and validation failure are closed categories. Exceptions, executable paths and raw RPC data stay out of the browser. For an unknown binary even version discovery is withheld.
 
 ## Event transport
 
@@ -62,6 +62,6 @@ After `subscribed`, read the current snapshot. Server-wide provider and conversa
 | Interrupted or failed terminal | turn.cancelled or turn.failed, interrupted after crash is visible in history |
 | Provider availability | providers.changed prompts a fresh registry read |
 
-Apply contiguous matching deltas only. Duplicate chunks are harmless. A gap, terminal event or reconnection prompts reconciliation from committed state. Never resend a prompt on reconnect. Snapshots are coalesced and stale socket generations discarded.
+Apply contiguous matching deltas only. Duplicate chunks are harmless. A gap, terminal event or reconnection prompts reconciliation from committed state. Never resend a prompt on reconnect. Snapshots are coalesced and stale socket generations discarded. Controls require readiness for the current subscription key. An overlapping snapshot keeps the latest locally acknowledged settings if a save completed during the read. Subsequent fresh reads remain authoritative.
 
 The [provider strategy](PROVIDER_STRATEGY.md) describes the remaining native requirements. Any future M3 executor must independently establish permission, thread association, metering, tool policy and recovery. Neither a saved message nor the presence of an adapter is authorization.
