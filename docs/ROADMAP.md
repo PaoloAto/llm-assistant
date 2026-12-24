@@ -1,6 +1,6 @@
 # JARVIS roadmap
 
-The owner approved separate application and native integration tracks. [M0.3B.3 Stage A](milestones/M0.3B.3A.md), [M1](milestones/M1.md) and [M2.H1](milestones/M2.md) are independently accepted for scope. M2 has one browser observation under review. M0 remains incomplete. The target remains NT$0 in additional mandatory monthly subscriptions, subject to verified rights and billing. M3 and later milestones remain planned.
+The owner approved separate application and native integration tracks. [M0.3B.3 Stage A](milestones/M0.3B.3A.md), [M1](milestones/M1.md) and [M2.H1](milestones/M2.md) are independently accepted for scope. M2-02 is closed. M0 remains incomplete. The target remains NT$0 in additional mandatory monthly subscriptions, subject to verified rights and billing. M3 and later milestones remain planned.
 
 ## V0.1 · Functional Codex web application
 
@@ -9,9 +9,11 @@ The owner approved separate application and native integration tracks. [M0.3B.3 
 | [M0](milestones/M0.md) | Validate environment, authentication, usage, models, streaming, resumption, interruption, approvals and temporary repository execution before deciding feasibility. |
 | [M1](milestones/M1.md) | Establish strict TypeScript workspace, React, Fastify, authenticated local sessions, SQLite migrations, shared contracts, WebSockets, mock provider, configuration, logging and automated checks. Prove a mock round trip. Mandatory acceptance requires one `pnpm dev` after `pnpm install` to start all available components, migrations and the authenticated local website in one terminal. See [startup and restoration](VISION.md#permanent-product-requirements). |
 | [M2](milestones/M2.md) | Validate the approved design including the shell, navigation, dashboard, components, typography, themes, responsive layout, settings, agent states and reduced motion. |
-| [M0.COMPAT.1](milestones/M0.COMPAT.1.md) | Restore version-bound, read-only Codex diagnostics and investigate M2-02. Pending independent review. |
-| M0.3B.3 Stage B | Deferred and blocked. A controlled two-turn experiment requires verified isolation, entitlement, meter scope, billing safeguards, trusted single-use authorization and separate approval. |
-| M3 | Only after native isolation, authorization, billing and compatibility review, deliver production Codex authentication, model and reasoning controls, conversation persistence, streaming, approvals, cancellation, usage and recovery. Complete an authorized development task from the browser. |
+| [M0.COMPAT.1](milestones/M0.COMPAT.1.md) | Version-bound read-only diagnostics verified. Final acceptance depends on COMPAT-01. |
+| [M0.COMPAT.1.H1](milestones/M0.COMPAT.1.H1.md) | Current checkpoint. Revoke stale diagnostic authorization and discard invalid observations. Zero native submissions. Await independent review. |
+| M0.3B.3 Stage B.0 | Proposed after H1 acceptance. Separately authorize a no-inference review of [workspace, cost, route, isolation, issuance, native storage and protocol gates](milestones/M0.COMPAT.1.H1.md#remaining-gates). |
+| M0.3B.3 Stage B | Blocked pending independent acceptance of prerequisites and explicit owner approval. Limit the experiment to two submissions with the approved model, workspace, spend and tool controls. Verify durable single use, restart, resumption, exact recall, terminal completion, usage and cleanup. |
+| M3 | Separately review production integration. Detect supported Codex, show account, workspace, execution and billing status, select models and reasoning, persist provider thread identity, stream, cancel, resume, enforce permissions, monitor usage and recover from errors. Complete an authorized development task from the browser. |
 
 ## V0.5 · Personal development command center
 

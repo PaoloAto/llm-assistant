@@ -42,7 +42,8 @@ const hello = z.object({
 const account = z.object({
   requiresOpenaiAuth: z.boolean(), userId: text.nullish(),
   account: z.union([
-    z.object({ type: z.literal('chatgpt'), planType: text, email: z.string().nullable() }),
+    z.object({ type: z.literal('chatgpt'), planType: text, email: z.string().nullable(),
+      workspaceName: z.string().nullish() }),
     z.object({ type: z.enum(['apiKey', 'amazonBedrock', 'gcp']) }),
   ]).nullable(),
 })
@@ -64,8 +65,26 @@ export function checkRoute(raw: unknown, policy: unknown) {
   const route = describe(config, requirements, [])
   const url = config.config.chatgpt_base_url
   if (route.provider.label !== 'openai' || route.policy.restricted ||
+    requirements?.allowedLoginMethods?.some(m => m !== 'api' && m !== 'chatgpt') ||
+    Object.hasOwn(config.config.model_providers ?? {}, 'openai') ||
+    Object.hasOwn(requirements?.modelProviders ?? {}, 'openai') ||
     (url != null && !/^https:\/\/chatgpt\.com\/backend-api\/?$/.test(url)))
     throw new RpcError('ROUTE_BLOCKED')
+
+  // Retain only parsed data relevant to this route. Never cache full config
+  // layers, credentials, other provider definitions or caller-owned objects.
+  const { model_providers, ...settings } = config.config
+  const { modelProviders, ...rules } = requirements ?? {}
+  const selectedOrigins = Object.fromEntries(Object.entries(config.origins)
+    .filter(([key]) => key === 'model_provider' || key === 'chatgpt_base_url'))
+  return {
+    config: { config: settings, origins: selectedOrigins },
+    policy: { requirements: requirements && rules },
+  }
+}
+
+export function checkAccount(raw: unknown) {
+  return validate(account, raw)
 }
 
 export function checkResponse(method: string, raw: unknown) {
@@ -74,7 +93,7 @@ export function checkResponse(method: string, raw: unknown) {
     case 'config/read': validate(effective, raw); break
     case 'configRequirements/read': validate(requirementsSchema, raw); break
     case 'account/read': {
-      const value = validate(account, raw)
+      const value = checkAccount(raw)
       return value.requiresOpenaiAuth && value.account?.type === 'chatgpt'
     }
     case 'model/list': validate(catalog, raw); break

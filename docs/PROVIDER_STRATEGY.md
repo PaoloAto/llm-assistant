@@ -28,6 +28,8 @@ The [authentication guide](https://developers.openai.com/codex/auth/) distinguis
 
 [M0.COMPAT.1](milestones/M0.COMPAT.1.md) adds exact diagnostic binary and schema profiles. A standard provider, permitted route and a positive managed sign-in observation are prerequisites for catalog and usage reads. The worker blocks unknown installations and environment overrides. JARVIS never selects a different account, client or provider to recover from a veto. The historical execution evidence comparison remains fixed at 0.179.0. Neither diagnostic profile grants an execution capability.
 
+[COMPAT-01](milestones/M0.COMPAT.1.H1.md) binds those reads to one validated connection. A reported user ID is required for continuity. The worker checks policy independently and clears restricted results on invalidation. Refreshing configuration, requirements or account evidence suspends protected reads. Conflicting, malformed or failed evidence requires a new inspection. A matching identity within one connection cannot establish the intended workspace or its billing terms.
+
 Account and routing probes use the same layer-aware classifier. STANDARD_OPENAI identifies the selected built-in provider. An official ChatGPT service hostname with unknown origin can be an effective default. It cannot verify the upstream, establish entitlement or clear an execution gate. Check overrideDetected, policy restrictions, filtering and origins separately. A custom definition under the built-in name needs review. The [offline conversation engine](milestones/M0.3A.md) supports synthetic transports and a private [M0.3B.1 rehearsal](milestones/M0.3B.md) using local Node peers. No decision here authorizes a native turn.
 
 ## Private verification before any live test

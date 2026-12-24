@@ -6,7 +6,7 @@ import { delimiter, isAbsolute, join, normalize } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { Rpc, RpcError, filteredVariable, validate } from './rpc.ts'
-import { checkResponse, checkRoute, identify, profiles, verifyVersion } from './compatibility.ts'
+import { checkAccount, checkResponse, checkRoute, identify, profiles, verifyVersion } from './compatibility.ts'
 
 const windows = process.platform === 'win32'
 function find(names: string[]) {
@@ -90,13 +90,16 @@ function compare(expected: unknown, observed: unknown, cli: string, argv: readon
 const hello = { clientInfo: { name: 'jarvis_m0', title: 'JARVIS', version: '0.0.1' }, capabilities: null }
 const page = z.strictObject({ limit: z.literal(5), cursor: z.string().min(1).optional(), includeHidden: z.literal(false) })
 const request = z.strictObject({ id: z.int().positive(), method: z.string(), params: z.record(z.string(), z.unknown()) })
+function protectedRead(method: string) {
+  return method === 'model/list' || method === 'account/rateLimits/read'
+}
 export function diagnosticWire(value: unknown, cwd: string, repository: string, managed = false) {
   if (isDeepStrictEqual(value, { method: 'initialized' })) return
   const parsed = validate(request, value)
   requireMatch(isDeepStrictEqual(parsed, value))
   const { method, params } = parsed
   const exact = (p: object) => isDeepStrictEqual(params, p)
-  if ((method === 'model/list' || method === 'account/rateLimits/read') && !managed)
+  if (protectedRead(method) && !managed)
     throw new RpcError('CHATGPT_REQUIRED')
   switch (method) {
     case 'initialize': return requireMatch(exact(hello))
@@ -151,57 +154,135 @@ function inspectLaunch(profile: typeof diagnosticArgs) {
   const repository = process.cwd()
   const cwd = mkdtempSync(join(realpathSync(tmpdir()), 'jarvis-m0-'))
   let rpc: Rpc
-  let managed = false
+  let closing: Promise<void> | undefined
+  let started = false
+  let route: ReturnType<typeof checkRoute> | undefined
+  let identity: { digest: string, reported: boolean, managed: boolean } | undefined
+  let refreshing: string | undefined
+  let epoch = 0
+
+  function authorized() {
+    return !!route && !!identity?.managed && !refreshing && !closing && !rpc.failure
+  }
+  function connected() {
+    if (rpc.failure) throw rpc.failure
+    if (closing) throw new RpcError('SERVER_DISCONNECTED')
+  }
+  function invalidate(error: unknown): never {
+    const failure = error instanceof RpcError ? error : new RpcError('PROTOCOL_VALIDATION_FAILED')
+    if (!closing) rpc.fail(failure)
+    throw failure
+  }
   try {
     const argv = [...profile]
     launches.add(argv)
-    rpc = new Rpc(pin.resolved, argv, cwd, value => diagnosticWire(value, cwd, repository, managed))
+    rpc = new Rpc(pin.resolved, argv, cwd, value => {
+      // Recheck after serialization, including reentrant toJSON calls.
+      connected()
+      diagnosticWire(value, cwd, repository, authorized())
+    })
   } catch (e) {
     rmdirSync(cwd)
     throw e
   }
-  let closing: Promise<void> | undefined
-  let initialized = false
-  let started = false
-  let user: string | undefined
-  let identityReported = false
-  let policy: unknown
+  // Both pinned servers can finish same-owner routing during the very first
+  // account read. This signal requires fresh evidence and grants nothing.
+  let startupPlan: string | undefined
+  rpc.onEvent = ({ method, params }) => {
+    if (method === 'account/updated' && !identity && !startupPlan &&
+      params.reason === 'workspaceRoutingReady' && params.authMode === 'chatgpt' &&
+      typeof params.planType === 'string' && params.planType.length > 0) {
+      startupPlan = params.planType
+      return
+    }
+    if (['account/updated','account/login/completed','account/gatewayOAuth/changed'].includes(method))
+      rpc.fail(new RpcError('CHATGPT_REQUIRED'))
+  }
+
+  function revalidate(method: string, result: unknown) {
+    requireMatch(route)
+    const next = method === 'config/read' ? checkRoute(result, route.policy) : checkRoute(route.config, result)
+    if (!isDeepStrictEqual(next, route)) throw new RpcError('ROUTE_BLOCKED')
+    route = next
+  }
+
+  // Only one evidence transition can be in progress. A conflicting second
+  // refresh poisons the connection before it can put another request on stdin.
+  async function refresh(method: string, params?: object) {
+    if (refreshing) invalidate(new RpcError('PROTOCOL_VALIDATION_FAILED'))
+    refreshing = method
+    epoch++
+    try {
+      let result = await rpc.call(method, params)
+      connected()
+      if (method === 'account/read') {
+        const value = checkAccount(result)
+        if (startupPlan && !identity) {
+          if (!value.requiresOpenaiAuth || value.account?.type !== 'chatgpt' ||
+            value.account.planType !== startupPlan) throw new RpcError('CHATGPT_REQUIRED')
+          // Keep the original barrier closed throughout the single startup
+          // reconciliation. Never repeat it or retry a failure.
+          revalidate('config/read', await rpc.call('config/read', { includeLayers: true }))
+          revalidate('configRequirements/read', await rpc.call('configRequirements/read'))
+          result = await rpc.call('account/read', { refreshToken: false })
+          connected()
+          if (!isDeepStrictEqual(checkAccount(result), value)) throw new RpcError('CHATGPT_REQUIRED')
+          startupPlan = undefined
+        }
+        const digest = createHash('sha256').update(JSON.stringify(value)).digest('hex')
+        if (identity && digest !== identity.digest) throw new RpcError('CHATGPT_REQUIRED')
+        const reported = !!value.userId?.trim()
+        identity = { digest, reported,
+          managed: reported && value.requiresOpenaiAuth && value.account?.type === 'chatgpt' }
+      } else {
+        revalidate(method, result)
+      }
+      return result
+    } catch (error) {
+      invalidate(error)
+    } finally {
+      refreshing = undefined
+    }
+  }
+
   return Object.freeze({
     cwd, cli,
     verifyLaunch,
     async initialize() {
       requireMatch(!started && !closing)
       started = true
-      verifyLaunch()
-      checkResponse('initialize', await rpc.call('initialize', hello))
-      rpc.send({ method: 'initialized' })
-      const config = await rpc.call('config/read', { includeLayers: true })
-      policy = await rpc.call('configRequirements/read')
-      checkRoute(config, policy)
-      initialized = true
+      try {
+        verifyLaunch()
+        checkResponse('initialize', await rpc.call('initialize', hello))
+        rpc.send({ method: 'initialized' })
+        const config = await rpc.call('config/read', { includeLayers: true })
+        const policy = await rpc.call('configRequirements/read')
+        connected()
+        route = checkRoute(config, policy)
+      } catch (error) {
+        invalidate(error)
+      }
     },
     async call(method: string, params?: object) {
-      requireMatch(initialized && !closing && typeof method === 'string'
+      connected()
+      requireMatch(route && typeof method === 'string'
         && method !== 'initialize' && method !== 'initialized')
-      if (method === 'account/read') managed = false
+      if (method === 'config/read' || method === 'configRequirements/read' || method === 'account/read')
+        return refresh(method, params)
+      const sent = epoch
+      if (protectedRead(method) && !authorized()) throw new RpcError('CHATGPT_REQUIRED')
       const result = await rpc.call(method, params)
-      const chatgpt = checkResponse(method, result)
-      if (method === 'config/read') checkRoute(result, policy)
-      if (method === 'account/read') {
-        const identity = validate(z.object({ userId: z.string().min(1).nullish() }), result)
-        const current = identity.userId ? createHash('sha256').update(identity.userId).digest('hex') : undefined
-        requireMatch(!identityReported || current === user)
-        user = current
-        identityReported = true
-        managed = chatgpt
-      }
+      connected()
+      if (sent !== epoch || !authorized()) throw new RpcError('CHATGPT_REQUIRED')
+      try { checkResponse(method, result) } catch (error) { invalidate(error) }
       return result
     },
     get failure() { return rpc.failure },
-    get identityAvailable() { return !!user },
+    get identityAvailable() { return !!identity?.reported && !rpc.failure && !closing },
+    get authorizationEpoch() { return authorized() ? epoch : undefined },
     abort() { rpc.fail(new RpcError('SERVER_DISCONNECTED')); rpc.child.kill() },
     stop() {
-      return closing ??= rpc.stop().finally(() => { user = undefined; rmdirSync(cwd) })
+      return closing ??= rpc.stop().finally(() => { identity = undefined; route = undefined; rmdirSync(cwd) })
     },
   })
 }

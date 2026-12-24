@@ -6,9 +6,15 @@ import { openDiagnostics } from '../../scripts/m0/native.ts'
 import { RpcError } from '../../scripts/m0/rpc.ts'
 import { unknown } from './index.ts'
 
-async function inspect() {
+type Diagnostics = Pick<
+  ReturnType<typeof openDiagnostics>,
+  'cli' | 'initialize' | 'call' | 'failure' | 'authorizationEpoch' | 'stop' | 'abort'
+>
+
+// This projection cannot create a transport. The worker owns a single private
+// facade, and publishes once, only after its shutdown has been checked.
+export async function inspect(rpc: Diagnostics) {
   const result: Observation = unknown()
-  const rpc = openDiagnostics()
   result.installed = 'detected'
   result.version = rpc.cli.split(' ')[1] ?? null
   const abort = () => rpc.abort()
@@ -18,12 +24,27 @@ async function inspect() {
     await rpc.initialize()
     result.compatibility = 'diagnostics'
     const a = await authentication(rpc)
+    if (rpc.failure) throw rpc.failure
+    if (
+      a.workspacePolicy.restrictionDetected !== false ||
+      a.provider !== 'openai' ||
+      a.providerEvidence.classification !== 'STANDARD_OPENAI'
+    )
+      throw new RpcError('ROUTE_BLOCKED')
     result.auth = observation.shape.auth.parse(a.method)
     result.plan = a.planType
     result.route = observation.shape.route.parse(a.providerEvidence.classification)
     result.diagnostic = 'partial'
-    if (a.method === 'chatgpt' && a.requiresOpenaiAuth && a.provider === 'openai') {
+    const epoch = rpc.authorizationEpoch
+    if (
+      a.status === 'ACCOUNT_PRESENT' &&
+      a.method === 'chatgpt' &&
+      a.requiresOpenaiAuth &&
+      epoch !== undefined
+    ) {
       const [catalog, meter] = await Promise.allSettled([models(rpc), usage(rpc)])
+      if (rpc.failure) throw rpc.failure
+      if (rpc.authorizationEpoch !== epoch) throw new RpcError('CHATGPT_REQUIRED')
       if (catalog.status === 'fulfilled') result.models = catalog.value.visible.length
       if (meter.status === 'fulfilled') result.ordinaryUsage = meter.value.ordinaryUsageAllowed
       if (
@@ -42,9 +63,8 @@ async function inspect() {
       )
         result.failure = 'validation'
     }
-    if (rpc.failure) throw rpc.failure
   } catch (error) {
-    result.diagnostic = 'unavailable'
+    Object.assign(result, unknown(), { installed: result.installed, version: result.version })
     if (error instanceof RpcError && error.code === 'ROUTE_BLOCKED') result.failure = 'route'
     if (error instanceof RpcError && error.code === 'PROTOCOL_VALIDATION_FAILED')
       result.failure = 'validation'
@@ -55,16 +75,18 @@ async function inspect() {
   }
   return observation.parse(result)
 }
-inspect()
-  .then((result) => parentPort?.postMessage(result))
-  .catch((error) => {
-    const result = unknown()
-    if (error?.code === 'PROCESS_START_FAILED') result.installed = 'not detected'
-    if (error?.code === 'PROTOCOL_VALIDATION_FAILED') result.failure = 'validation'
-    if (error?.code === 'UNSUPPORTED_INSTALLATION' || error?.code === 'ROUTE_BLOCKED') {
-      result.installed = 'detected'
-      result.failure = error.code === 'ROUTE_BLOCKED' ? 'route' : 'unsupported'
-    }
-    parentPort?.postMessage(result)
-  })
-  .finally(() => parentPort?.close())
+if (parentPort)
+  Promise.resolve()
+    .then(() => inspect(openDiagnostics()))
+    .then((result) => parentPort?.postMessage(result))
+    .catch((error) => {
+      const result = unknown()
+      if (error?.code === 'PROCESS_START_FAILED') result.installed = 'not detected'
+      if (error?.code === 'PROTOCOL_VALIDATION_FAILED') result.failure = 'validation'
+      if (error?.code === 'UNSUPPORTED_INSTALLATION' || error?.code === 'ROUTE_BLOCKED') {
+        result.installed = 'detected'
+        result.failure = error.code === 'ROUTE_BLOCKED' ? 'route' : 'unsupported'
+      }
+      parentPort?.postMessage(result)
+    })
+    .finally(() => parentPort?.close())

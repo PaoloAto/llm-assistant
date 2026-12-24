@@ -5,9 +5,11 @@ const key = z.string().min(1)
 export const configSchema = z.object({ config: z.object({
   model_provider: key.nullable(), profile: key.nullish(), openai_base_url: key.nullish(),
   chatgpt_base_url: key.nullish(), forced_login_method: key.nullish(),
-  forced_chatgpt_workspace_id: z.unknown().optional(), model_providers: z.record(key,z.unknown()).nullish(),
+  forced_chatgpt_workspace_id: z.union([key,z.array(key).min(1)]).nullish(),
+  model_providers: z.record(key,z.unknown()).nullish(),
 }) })
 export const requirementsSchema = z.object({ requirements: z.object({
+  allowLocal: z.boolean().optional(),
   modelProvider: key.nullish(), allowedModelProviders: z.array(key).nullish(),
   allowedLoginMethods: z.array(key).nullish(), chatgptBaseUrl: key.nullish(),
   modelProviders: z.record(key,z.unknown()).nullish(),
@@ -127,7 +129,7 @@ export function describe(settings: Settings, policy: Requirements, keys: string[
       || !['UNKNOWN', 'PACKAGED_DEFAULTS'].includes(chatOrigin))))
   const label = id && id !== 'openai' ? 'nonstandard'
     : !id ? 'unknown' : override || classification !== 'STANDARD_OPENAI' ? 'unverified' : 'openai'
-  const restricted = conflicts || (!!pinned && pinned !== 'openai')
+  const restricted = policy?.allowLocal === false || conflicts || (!!pinned && pinned !== 'openai')
     || (!!allowed && !allowed.includes('openai')) || (!!login && !login.includes('chatgpt'))
     || (!!c.forced_login_method && c.forced_login_method !== 'chatgpt')
   const refs = [...Object.values(p?.env_http_headers ?? {})]

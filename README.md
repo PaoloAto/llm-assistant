@@ -51,6 +51,7 @@ Tests need permission to create local child processes and bind loopback ports. B
 - **Cannot open storage** — check local permissions, available disk space and other instances. Preserve the folder. Do not delete a database to fix a version or integrity problem. Restore a verified compatible backup with the server stopped.
 - **Website build failure** — run `pnpm build` for compiler details.
 - **Unavailable diagnostics** — see the [reviewed Codex profiles](docs/milestones/M0.COMPAT.1.md). Only the pinned Windows x64 binaries for 0.179.0 and 0.180.0 can launch. Check a trusted installation with `pnpm probe:doctor`. Unknown builds are blocked before version discovery. Keep using Mock pending review. No automatic upgrades, downgrades or sign-in.
+- **Missing models or usage** — discovery needs a reported user ID, ChatGPT-managed sign-in and a permitted route. If evidence changes during inspection, JARVIS discards those results. Use Refresh diagnostics for a new inspection once the cause is understood. Respect workspace restrictions. See [diagnostic authorization](docs/milestones/M0.COMPAT.1.H1.md).
 
 ## Project decisions
 

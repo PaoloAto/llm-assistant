@@ -91,9 +91,9 @@ export class Registry {
       throw new Problem('BUSY')
     this.current = { ...unknown(), diagnostic: 'checking' }
     this.active = Promise.resolve()
-      .then(() => this.inspect(this.controller.signal))
+      .then(() => (this.controller.signal.aborted ? unknown() : this.inspect(this.controller.signal)))
       .then((value) => {
-        this.current = observation.parse(value)
+        this.current = this.controller.signal.aborted ? unknown() : observation.parse(value)
       })
       .catch(() => {
         this.current = unknown()
