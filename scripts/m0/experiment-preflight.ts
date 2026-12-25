@@ -5,6 +5,7 @@ import { validate, type Rpc } from './rpc.ts'
 import { nativeEnvironment, requestedDisables } from './native.ts'
 import { fingerprint } from './authorization.ts'
 import { model } from './experiment-policy.ts'
+import { checkAccount, usageAccount } from './compatibility.ts'
 
 export function requireEvidence(ok: unknown): asserts ok {
   if (!ok) throw Error('Experiment evidence missing or inconsistent')
@@ -34,16 +35,14 @@ export async function observeProvider(client: Pick<Rpc, 'call'>, cwd: string, ke
   const config = validate(configuration, raw)
   const { requirements } = validate(requirementsSchema, await client.call('configRequirements/read'))
   const route = describe(config, requirements, keys)
-  const identity = validate(z.object({
-    account: z.object({ type: z.string(), planType: z.string().nullish(), workspaceName: z.string().nullish() }).nullable(),
-    userId: z.string().nullish(), requiresOpenaiAuth: z.boolean(),
-  }), await client.call('account/read', { refreshToken: false }))
+  const identity = checkAccount(await client.call('account/read', { refreshToken: false }))
   const chatgpt = identity.requiresOpenaiAuth && identity.account?.type === 'chatgpt'
   const standard = route.provider.label === 'openai' && !route.policy.restricted
     && route.provider.classification === 'STANDARD_OPENAI' && nativeEnvironment(keys)
-  const choices = standard && chatgpt ? (await models(client)).visible.filter(m => m.id === model) : []
+  const eligible = standard && chatgpt && !!identity.userId
+  const choices = eligible ? (await models(client)).visible.filter(m => m.id === model) : []
   const selected = choices.length === 1 ? choices[0] : undefined
-  const rawUsage = standard && chatgpt ? await client.call('account/rateLimits/read') : undefined
+  const rawUsage = eligible ? await client.call('account/rateLimits/read') : undefined
   return { raw, config, requirements, route, identity, chatgpt, standard, selected, rawUsage,
     settingsMatch: settings.safeParse(raw).success }
 }
@@ -69,12 +68,15 @@ export async function preflight(client: Pick<Rpc, 'call'>, cwd: string, keys: st
     && ordinary.safeParse(selected.defaultServiceTier).success && selected.serviceTiers !== undefined)
   const usage = executionUsage(rawUsage, model, expected.meters)
   requireEvidence(usage === 'AVAILABLE')
+  const owner = usageAccount(rawUsage)
+  const routing = observed.workspaceRouting
+  requireEvidence(!owner || !routing || owner === routing.chatgptAccountId)
   // Keep identity and settings private. Re-evaluate changing usage separately
   // so legitimate consumption does not invalidate an otherwise stable scope.
   return {
     configuration: fingerprint([raw, requirements, selected]),
     permissions: fingerprint(checked.config),
-    account: fingerprint([identity.userId, identity.account.planType]),
+    account: fingerprint([observed, owner]),
     workspaceLabel: fingerprint(identity.account.workspaceName),
     meters: fingerprint(expected.meters), usage,
   }
@@ -98,7 +100,7 @@ export function checkThread(value: unknown, cwd: string, original?: string) {
     validate(z.object({ thread: z.object({ turns: z.array(z.unknown()).length(0) }) }), value)
     requireEvidence(result.thread.id === original)
   }
-  return result.thread.id
+  return result.thread
 }
 
 // Read the latest page from the beginning. Resume cursors are anchors for

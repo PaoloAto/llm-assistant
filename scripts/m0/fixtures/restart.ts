@@ -14,6 +14,10 @@ if (basename(cwd) !== 'empty' || !/^jarvis-m0-rehearsal-[A-Za-z0-9]{6}$/.test(ba
 const send = (value: object) => console.log(JSON.stringify(value))
 const history = '../fixture-history.json'
 const data = responses()
+if (mode === 'routing-drift') Object.assign(data['account/read'], { workspaceRouting: {
+  chatgptAccountId: existsSync(history) ? 'other' : 'sample',
+  backendOrigin: 'https://chatgpt.com', accountRoutingOverride: 'NO_CONSTRAINT',
+} })
 let submitted = false
 let second = false
 let marker = ''
@@ -41,7 +45,11 @@ lines.on('close', () => {
 lines.on('line', line => {
   const { id, method, params, result, error } = JSON.parse(line)
   const reply = (result: unknown) => send({ id, result })
-  const notify = (method: string, data: object) => send({ method, params: { threadId, ...data } })
+  const notify = (method: string, data: object) => {
+    const timing = method === 'item/started' ? { startedAtMs: 1000 }
+      : method === 'item/completed' ? { completedAtMs: 2000 } : {}
+    send({ method, params: { threadId, ...timing, ...data } })
+  }
   if (id === 'challenge') {
     if (mode === 'approval' ? result?.decision === 'decline'
       : mode === 'permission' ? JSON.stringify(result) === '{"permissions":{},"scope":"turn"}'
@@ -82,15 +90,19 @@ lines.on('line', line => {
     if (second) {
       if (params.threadId !== threadId || params.excludeTurns !== true) process.exit(2)
       marker = turns[0].items[0].content[0].text.match(/JARVIS-M0-TEST-[a-f0-9]+/)[0]
-    } else notify('thread/started', { thread: { id: threadId } })
+    }
     const pin = { cwd, model, modelProvider: 'openai', reasoningEffort: 'low' }
+    const thread = { ...pin, sessionId: second && mode === 'session-drift' ? 'other' : 'session',
+      projectId: null, id: second && mode === 'replacement' ? 'other' : threadId, gitInfo: null,
+      cliVersion: mode === 'release-180' ? '0.180.0' : '0.179.0', createdAt: 1, updatedAt: 2,
+      preview: '', source: 'appServer', forkedFromId: null, parentThreadId: null, ephemeral: false,
+      status: { type: 'idle' }, historyMode: mode === 'legacy' ? 'legacy' : 'paginated', turns: [] }
+    if (!second) notify('thread/started', { thread })
     return reply({ ...pin, instructionSources: mode === 'context' ? ['fixture'] : [], disabledPluginIds: [], serviceTier: mode === 'premium' ? 'priority' : null,
       approvalPolicy: 'on-request', approvalsReviewer: 'user',
       sandbox: { type: 'readOnly', networkAccess: mode === 'network' },
       turnsBackwardsCursor: 'anchor', itemsBackwardsCursor: null,
-      thread: { ...pin, sessionId: 'session', projectId: null, id: second && mode === 'replacement' ? 'other' : threadId, gitInfo: null,
-        forkedFromId: null, parentThreadId: null, ephemeral: false, status: { type: 'idle' },
-        historyMode: mode === 'legacy' ? 'legacy' : 'paginated', turns: [] } })
+      thread })
   }
   if (method !== 'turn/start' || params.threadId !== threadId || (second && line.includes(marker))) process.exit(4)
   submitted = true
@@ -111,11 +123,18 @@ lines.on('line', line => {
   if (mode === 'retry') return notify('error', { turnId, willRetry: true, error: { message: 'PRIVATE' } })
   if (mode === 'tool') return notify('item/started', { turnId, item: { type: 'commandExecution', id: itemId } })
   if (mode === 'file') return notify('item/started', { turnId, item: { type: 'fileChange', id: itemId } })
+  if (mode === 'classified-tool') return notify('item/completed', { turnId, item: {
+    type: 'functionCallOutput', id: itemId, name: 'sample', output: [], kind: 'delegation', isSteer: false,
+  } })
   const text = second ? mode === 'wrong' ? 'incorrect' : marker : ready
   const item = { type: 'agentMessage', id: itemId, text, phase: 'final_answer' }
+  if (mode === 'release-180') Object.assign(item, { fileEnvironment: {
+    environmentId: 'PRIVATE', cwd: null, workspaceRoots: ['/synthetic'],
+  } })
   notify('item/started', { turnId, item: { ...item, text: '' } })
   if (mode !== 'no-stream') {
-    notify('item/agentMessage/delta', { ...scope, delta: text.slice(0, 3) })
+    notify('item/agentMessage/delta', { ...scope, delta: text.slice(0, 3),
+      ...(mode === 'misdirected-delta' ? { turnId: 'other' } : {}) })
     notify('item/agentMessage/delta', { ...scope, delta: text.slice(3) })
   }
   if (mode !== 'no-completion') notify('item/completed', { turnId, item })
@@ -123,4 +142,5 @@ lines.on('line', line => {
   const completed = { ...turn, status: 'completed', items: [user, item] }
   if (!second) writeFileSync(history, JSON.stringify([completed]), { flag: 'wx' })
   notify('turn/completed', { turn: completed })
+  if (mode === 'duplicate-terminal') notify('turn/completed', { turn: completed })
 })

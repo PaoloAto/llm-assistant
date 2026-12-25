@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { configuration, describe, origins, requirementsSchema } from './provider.ts'
 import { RpcError, validate } from './rpc.ts'
@@ -39,8 +40,17 @@ const hello = z.object({
   codexHome: text, platformFamily: z.literal('windows'), platformOs: z.literal('windows'),
   userAgent: text,
 })
+// Experimental response data can be present even with capabilities=null.
+// Only use it as a veto. No routing value can select a backend or grant access.
+const identifier = text.regex(/^\S+$/)
+const workspaceRouting = z.strictObject({
+  chatgptAccountId: identifier,
+  backendOrigin: z.literal('https://chatgpt.com'),
+  accountRoutingOverride: z.enum(['NO_CONSTRAINT','us','us_cr']),
+})
 const account = z.object({
-  requiresOpenaiAuth: z.boolean(), userId: text.nullish(),
+  requiresOpenaiAuth: z.boolean(), userId: identifier.nullish(),
+  workspaceRouting: workspaceRouting.nullish(),
   account: z.union([
     z.object({ type: z.literal('chatgpt'), planType: text, email: z.string().nullable(),
       workspaceName: z.string().nullish() }),
@@ -56,7 +66,7 @@ const catalog = z.object({
     supportedReasoningEfforts: z.array(z.object({ reasoningEffort: text, description: z.string() })),
   })), nextCursor: text.nullish(),
 })
-const meter = z.object({ rateLimits: z.record(z.string(), z.unknown()) })
+const meter = z.object({ rateLimits: z.record(z.string(), z.unknown()), accountId: identifier.nullish() })
 const effective = configuration.extend({ origins })
 
 export function checkRoute(raw: unknown, policy: unknown) {
@@ -84,7 +94,21 @@ export function checkRoute(raw: unknown, policy: unknown) {
 }
 
 export function checkAccount(raw: unknown) {
-  return validate(account, raw)
+  const value = validate(account, raw)
+  if (value.workspaceRouting && (!value.requiresOpenaiAuth || value.account?.type !== 'chatgpt'))
+    throw new RpcError('CHATGPT_REQUIRED')
+  return value
+}
+
+export function usageAccount(raw: unknown) {
+  return validate(meter, raw).accountId
+}
+
+// Scope equality to one inspection, including its two child processes.
+// Never persist a reusable identifier or publish the key or tag.
+export function privateComparison() {
+  const key = randomBytes(32)
+  return (value: unknown) => createHmac('sha256', key).update(JSON.stringify(value)).digest('hex')
 }
 
 export function checkResponse(method: string, raw: unknown) {

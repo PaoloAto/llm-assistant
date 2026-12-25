@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { fingerprint } from './authorization.ts'
+import { privateComparison, usageAccount } from './compatibility.ts'
 import { executionUsage } from './diagnostics.ts'
 import { model } from './experiment-policy.ts'
 import { isolationEvidence, observeProvider } from './experiment-preflight.ts'
@@ -33,16 +33,43 @@ export function profileReport(raw: unknown) {
 // Compare across two independent processes. No private digest leaves
 // this closure. A display-name match still cannot bind a workspace.
 export function profileMonitor() {
-  let first: string | undefined
+  const tag = privateComparison()
+  let first: { profile: string, identity: string } | undefined
+  let drift = false
   return async (client: Pick<Rpc, 'call'>, cwd: string, keys: string[]) => {
-    const { raw, standard, chatgpt, identity: account, requirements, selected: choice, rawUsage, settingsMatch } =
+    const { raw, standard, chatgpt, identity: account, requirements, selected: choice, rawUsage, settingsMatch, route } =
       await observeProvider(client, cwd, keys)
-    const observed = fingerprint([account, requirements, choice, profileReport(raw), standard, chatgpt])
-    const sameObservedProfile = first === undefined || !account.userId ? null : observed === first
-    first ??= observed
+    const routing = account.workspaceRouting
+    const owner = rawUsage === undefined ? undefined : usageAccount(rawUsage)
+    const identity = tag(account)
+    const controls = profileReport(raw)
+    const profile = tag([identity, owner, requirements, route, choice, controls, settingsMatch, standard, chatgpt])
+    const sameIdentity = first && account.userId ? first.identity === identity : null
+    const ownerConflict = !!(owner && routing && owner !== routing.chatgptAccountId)
+    drift ||= ownerConflict || (!!first && first.profile !== profile)
+    const sameObservedProfile = !first || !account.userId ? null : !drift
+    first ??= { profile, identity }
     return {
-      sameObservedProfile, profile: profileReport(raw), settingsMatch, standard, chatgpt, userReported: !!account.userId,
-      workspaceLabelReported: !!account.account?.workspaceName, workspaceBinding: 'UNVERIFIED',
+      sameObservedProfile, profile: controls, settingsMatch, standard, chatgpt, userReported: !!account.userId,
+      workspaceLabelReported: account.account?.type === 'chatgpt' && !!account.account.workspaceName,
+      workspaceBinding: 'UNVERIFIED',
+      // Presence and consistency are observations only. The actual release,
+      // executable and wire policy are checked by the enclosing native facade.
+      readiness: {
+        accountContinuity: sameIdentity,
+        workspaceRouting: routing ? 'OBSERVED' : routing === null ? 'NULL' : 'ABSENT',
+        usageAccount: ownerConflict ? 'CONFLICT' : !owner ? 'UNAVAILABLE' : !routing ? 'UNBOUND' : 'MATCH',
+        routeContinuity: drift ? 'CONFLICT' : sameObservedProfile && routing && standard && chatgpt
+          ? 'OBSERVED' : 'UNKNOWN',
+        normalClientEquivalent: 'UNVERIFIED', subscription: 'UNKNOWN', modelEntitlement: 'UNKNOWN',
+        ordinaryUsage: z.object({ ordinaryUsageAllowed: z.boolean() }).safeParse(rawUsage)
+          .data?.ordinaryUsageAllowed ?? null,
+        tierEntitlement: 'UNKNOWN', additionalSpendExcluded: 'UNVERIFIED', effectiveIsolation: 'UNVERIFIED',
+        nativeRuntime: 'NOT_TESTED', nativeIssuer: 'UNAVAILABLE', grantIssued: false, ownerApproval: false,
+        decision: drift || !standard || !chatgpt ? 'ENGINEERING_BLOCKED'
+          : 'EXTERNAL_CAPABILITY_BLOCKED',
+        execution: 'LIVE_NOT_AUTHORIZED',
+      },
       requirementsReported: !!requirements, modelVisible: choice?.model === model,
       low: choice?.supportedReasoningEfforts.includes('low') ?? false,
       ordinaryCatalogTier: choice?.defaultServiceTier === null || choice?.defaultServiceTier === 'default',

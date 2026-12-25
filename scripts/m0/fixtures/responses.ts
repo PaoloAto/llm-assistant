@@ -18,7 +18,7 @@ export function responses() {
     },
     'configRequirements/read': { requirements: null },
     'account/read': { requiresOpenaiAuth: true, userId: fixture.userId,
-      account: { type: 'chatgpt', workspaceName: fixture.workspace, planType: fixture.plan } },
+      account: { type: 'chatgpt', email: null, workspaceName: fixture.workspace, planType: fixture.plan } },
     'model/list': { data: [{ id: model, model, hidden: false, isDefault: true,
       displayName: 'Fixture', inputModalities: ['text'], defaultServiceTier: null, serviceTiers: [],
       defaultReasoningEffort: 'low', supportedReasoningEfforts: [{ reasoningEffort: 'low' }] }], nextCursor: null },

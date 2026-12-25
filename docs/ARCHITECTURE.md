@@ -17,6 +17,12 @@ One Node process on loopback owns Fastify, the WebSocket gateway and operational
 
 The site is usable during discovery. Startup and manual refresh share one worker at a time with a two-second cooldown after completion. The worker keeps synchronous M0 executable checks off the HTTP event loop. It uses the pinned M0 launch and wire allowlist, a timer to abort inspection after launch, and awaits shutdown. Version detection has its own M0 timeout. Missing client, incompatible pin, unavailable service or partial evidence cannot enable execution. Only projected facts reach the UI. There is no browser RPC proxy.
 
+## Native readiness boundary
+
+The [B.0 investigation](milestones/M0.3B.3B.0.md) adds private comparisons inside the existing diagnostic facade and restricted two-process inspection. Workspace routing, requirements and meter identity can veto consistency. They never provide a new authority. Only categories leave the inspection. No new browser field, permission or launch method exists.
+
+The offline readiness drill exercises the existing separate replay registry with temporary synthetic data. There is no link from a website session, application SQLite row, configuration flag or inspection report to native approval. A future trusted broker would need an independently protected owner interface, evidence sources and durable state outside both the application database and any disposable guest. Its design needs a separate review.
+
 ## Storage and lifecycle
 
 Use the single Node 24 SQLite stack already used for M0, with separate files and connections. Four tables, two migrations and explicit prepared statements keep the transaction boundaries visible. No ORM, separate driver or generated migration tool is needed for this schema. Re-evaluate Drizzle as the data model grows. Node 24.11 still labels this API experimental.

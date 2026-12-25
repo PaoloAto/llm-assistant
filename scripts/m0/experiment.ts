@@ -18,7 +18,8 @@ const cases = z.enum(['normal','legacy','lost','error','approval','permission','
   'premium','network','cursor','replacement','history','reused','wrong','no-stream','no-completion',
   'drift','late-command','late-file','late-approval','late-unknown','late-idle','late-terminal','late-exit','late-invalid',
   'permission-drift','scope-drift','account-drift','workspace-drift','model-drift','effort-drift',
-  'billing-restart','billing-submit','billing-post','context','file','malformed'])
+  'billing-restart','billing-submit','billing-post','context','file','malformed',
+  'release-180','classified-tool','session-drift','misdirected-delta','duplicate-terminal','routing-drift'])
 
 // Only this coordinator, after durable redemption, holds a connection permit.
 // Neither a grant JSON object nor a caller-created lease appears in this map.
@@ -27,6 +28,7 @@ type Connection = {
   claim: ReturnType<typeof redeem>, deadline: number, original?: string,
   expected: typeof fixture, launch: (restrict: (message: unknown) => void) => Rpc,
   compare: (observed: unknown) => void,
+  bindSession: (sessionId: string) => void,
 }
 const pending = new WeakMap<object, Connection>()
 export function takeRehearsal(permit: object) {
@@ -89,6 +91,11 @@ export async function rehearse(grant: unknown, fault: unknown = 'normal', testRo
     // Fixture-only continuity pin. Live approval must carry independently
     // trusted, pre-approved evidence instead of trusting the first snapshot.
     let pin: string | undefined
+    let sessionPin: string | undefined
+    function bindSession(sessionId: string) {
+      sessionPin ??= sessionId
+      requireEvidence(sessionId === sessionPin)
+    }
     function compare(observed: unknown) {
       const digest = fingerprint(observed)
       pin ??= digest
@@ -101,7 +108,7 @@ export async function rehearse(grant: unknown, fault: unknown = 'normal', testRo
       requireEvidence(realpathSync(cwd) === cwd && !readdirSync(cwd).length)
       const permit = Object.freeze({})
       pending.set(permit, {
-        lease, ticket, index, cwd, marker, deadline, original: prior?.thread, compare,
+        lease, ticket, index, cwd, marker, deadline, original: prior?.thread, compare, bindSession,
         expected: fixture, claim: accounted.claim,
         launch: restrict => new Rpc(process.execPath, [peer, mode], cwd, restrict),
       })

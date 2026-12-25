@@ -6,7 +6,8 @@ import { delimiter, isAbsolute, join, normalize } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { Rpc, RpcError, filteredVariable, validate } from './rpc.ts'
-import { checkAccount, checkResponse, checkRoute, identify, profiles, verifyVersion } from './compatibility.ts'
+import { checkAccount, checkResponse, checkRoute, identify, privateComparison, profiles,
+  usageAccount, verifyVersion } from './compatibility.ts'
 
 const windows = process.platform === 'win32'
 function find(names: string[]) {
@@ -157,7 +158,9 @@ function inspectLaunch(profile: typeof diagnosticArgs) {
   let closing: Promise<void> | undefined
   let started = false
   let route: ReturnType<typeof checkRoute> | undefined
-  let identity: { digest: string, reported: boolean, managed: boolean } | undefined
+  const tag = privateComparison()
+  let identity: { digest: string, reported: boolean, managed: boolean, workspace?: string } | undefined
+  let meterOwner: string | undefined
   let refreshing: string | undefined
   let epoch = 0
 
@@ -229,10 +232,14 @@ function inspectLaunch(profile: typeof diagnosticArgs) {
           if (!isDeepStrictEqual(checkAccount(result), value)) throw new RpcError('CHATGPT_REQUIRED')
           startupPlan = undefined
         }
-        const digest = createHash('sha256').update(JSON.stringify(value)).digest('hex')
+        const digest = tag(value)
         if (identity && digest !== identity.digest) throw new RpcError('CHATGPT_REQUIRED')
+        const selected = value.workspaceRouting?.chatgptAccountId
+        const pin = route?.config.config.forced_chatgpt_workspace_id
+        if (selected && pin && !(Array.isArray(pin) ? pin : [pin]).includes(selected))
+          throw new RpcError('ROUTE_BLOCKED')
         const reported = !!value.userId?.trim()
-        identity = { digest, reported,
+        identity = { digest, reported, workspace: selected && tag(selected),
           managed: reported && value.requiresOpenaiAuth && value.account?.type === 'chatgpt' }
       } else {
         revalidate(method, result)
@@ -274,7 +281,16 @@ function inspectLaunch(profile: typeof diagnosticArgs) {
       const result = await rpc.call(method, params)
       connected()
       if (sent !== epoch || !authorized()) throw new RpcError('CHATGPT_REQUIRED')
-      try { checkResponse(method, result) } catch (error) { invalidate(error) }
+      try {
+        if (method === 'account/rateLimits/read') {
+          const owner = usageAccount(result)
+          const current = owner ? tag(owner) : undefined
+          if ((meterOwner && meterOwner !== current) ||
+            (current && identity?.workspace && current !== identity.workspace))
+            throw new RpcError('CHATGPT_REQUIRED')
+          meterOwner = current
+        } else checkResponse(method, result)
+      } catch (error) { invalidate(error) }
       return result
     },
     get failure() { return rpc.failure },

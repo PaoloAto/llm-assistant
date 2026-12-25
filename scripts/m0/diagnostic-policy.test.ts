@@ -349,3 +349,82 @@ test('a readiness notification after authorization cannot silently refresh or re
   assert.ok(rpc.failure)
   assert.equal(methods.length, before)
 })
+
+// B.0: same user, plan, email and display name, different selected account.
+const routing = { chatgptAccountId: 'synthetic-workspace', backendOrigin: 'https://chatgpt.com',
+  accountRoutingOverride: 'NO_CONSTRAINT' }
+
+async function routed(t: TestContext) {
+  const server = peer(t)
+  const rpc = server.open()
+  t.after(() => rpc.stop())
+  server.responses['account/read'] = { ...account, workspaceRouting: routing }
+  await rpc.initialize()
+  await authentication(rpc)
+  assert.ok(rpc.authorizationEpoch)
+  return { ...server, rpc }
+}
+
+for (const [name, value] of [
+  ['workspace substitution', { ...routing, chatgptAccountId: 'other' }],
+  ['backend substitution', { ...routing, backendOrigin: 'https://chatgpt.com.invalid' }],
+  ['changed constraint', { ...routing, accountRoutingOverride: 'us' }],
+  ['unknown constraint', { ...routing, accountRoutingOverride: 'other' }],
+  ['missing workspace', null], ['dropped routing', undefined],
+  ['malformed workspace', { ...routing, chatgptAccountId: 1 }],
+  ['unsupported claim', { ...routing, authorized: true }],
+] as const) test('B.0 same display name cannot hide ' + name, async t => {
+  const { rpc, responses, protectedReads } = await routed(t)
+  responses['account/read'] = { ...account, workspaceRouting: value }
+  await rpc.call('account/read', params('account/read')).catch(() => {})
+  await restrictions(rpc)
+  assert.deepEqual(protectedReads(), [])
+  assert.equal(rpc.authorizationEpoch, undefined)
+  assert.ok(rpc.failure)
+})
+
+test('B.0 usage evidence for another workspace poisons the connection', async t => {
+  const { rpc, responses, protectedReads } = await routed(t)
+  responses['account/rateLimits/read'] = { rateLimits: {}, accountId: 'different' }
+  await assert.rejects(usage(rpc), { code: 'CHATGPT_REQUIRED' })
+  await restrictions(rpc)
+  assert.deepEqual(protectedReads(), ['account/rateLimits/read'])
+})
+
+test('B.0 usage owner disappearance invalidates a previously consistent observation', async t => {
+  const { rpc, responses } = await routed(t)
+  responses['account/rateLimits/read'] = { rateLimits: {}, accountId: routing.chatgptAccountId }
+  await usage(rpc)
+  responses['account/rateLimits/read'] = { rateLimits: {} }
+  await assert.rejects(usage(rpc), { code: 'CHATGPT_REQUIRED' })
+  assert.equal(rpc.authorizationEpoch, undefined)
+})
+
+test('B.0 pinned workspace and observed routing must agree', async t => {
+  const server = peer(t)
+  const rpc = server.open()
+  t.after(() => rpc.stop())
+  server.responses['config/read'] = { config: { ...config.config, forced_chatgpt_workspace_id: ['other'] }, origins: {} }
+  server.responses['account/read'] = { ...account, workspaceRouting: routing }
+  await rpc.initialize()
+  await assert.rejects(authentication(rpc), { code: 'ROUTE_BLOCKED' })
+  assert.equal(rpc.authorizationEpoch, undefined)
+})
+
+for (const method of ['account/login/completed','account/gatewayOAuth/changed']) {
+  test('B.0 terminal veto on ' + method, async t => {
+    const { rpc, child, protectedReads } = await ready(t)
+    child.stdout.write(JSON.stringify({ method, params: {} }) + '\n')
+    await restrictions(rpc)
+    assert.deepEqual(protectedReads(), [])
+    assert.ok(rpc.failure)
+  })
+}
+
+test('B.0 malformed discovery cannot leave the usage gate open', async t => {
+  const { rpc, responses, protectedReads } = await ready(t)
+  responses['model/list'] = { data: [{}] }
+  await assert.rejects(models(rpc))
+  await assert.rejects(usage(rpc))
+  assert.deepEqual(protectedReads(), ['model/list'])
+})

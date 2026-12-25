@@ -18,7 +18,7 @@
     "dev": "node scripts/dev.mjs",
     "build": "pnpm typecheck && vite build apps/web",
     "lint": "biome lint apps packages scripts/dev.mjs scripts/frontend.ts scripts/e2e.ts",
-    "test:m0": "node --test scripts/m0/*.test.ts",
+    "test:m0": "node --test --test-concurrency=4 scripts/m0/*.test.ts",
     "test:m1": "node --test apps/*/*.test.ts packages/*/*.test.ts",
     "test:e2e": "node --test scripts/e2e.ts"
   },

@@ -34,7 +34,8 @@ export async function inspectCandidate() {
     }
   }
   requireEvidence(report)
-  return { ...report, readOnlyConnections: 2 }
+  return { ...report, readOnlyConnections: 2, diagnosticCompatibility: 'OBSERVED',
+    conversationCompatibility: 'OFFLINE_ONLY' }
 }
 
 // Stage A deliberately has no native issuer. Only the disposable Node peer
@@ -145,7 +146,9 @@ class Session {
       const value = original
         ? await rpc.call('thread/resume', { ...options, threadId: original, excludeTurns: true })
         : await rpc.call('thread/start', { ...options, ephemeral: false })
-      this.#opened = checkThread(value, this.#cwd, original)
+      const thread = checkThread(value, this.#cwd, original)
+      this.#context.bindSession(thread.sessionId)
+      this.#opened = thread.id
       requireEvidence(!this.#announced || this.#announced === this.#opened)
       const result = original ? withHistory(value, await rpc.call('thread/turns/list', {
         threadId: original, limit: 2, sortDirection: 'desc', itemsView: 'full',
@@ -202,6 +205,7 @@ class Session {
       return
     }
     requireEvidence(method === 'item/started' || method === 'item/completed')
+    validate(z.int().nonnegative(), method === 'item/started' ? params.startedAtMs : params.completedAtMs)
     const item = validate(z.object({ type: z.enum(['agentMessage','userMessage','reasoning']),
       id: z.string().min(1), text: z.string().optional(), phase: z.string().nullish() }), params.item)
     if (item.type === 'agentMessage' && method === 'item/completed') {
