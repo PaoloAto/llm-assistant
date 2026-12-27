@@ -9,6 +9,8 @@ import { portNumber } from '../apps/server/fixture.ts'
 import { storage } from '../packages/database/index.ts'
 import { Registry, unknown } from '../packages/providers/index.ts'
 import { frontend } from './frontend.ts'
+import { projectFlow } from './project-browser.ts'
+import type { Request } from 'playwright'
 
 let browser: Browser
 let page: Page
@@ -571,5 +573,47 @@ test('M2-02 a delayed workspace read cannot revert a keyboard theme save', {
   assert.equal(await theme.inputValue(), 'dark')
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
   assert.equal((await (await page.request.get(path, { headers })).json()).theme, 'dark')
+  assert.deepEqual(errors, [])
+})
+
+let flow: ReturnType<typeof projectFlow>
+let heldRoom: string
+const projectRequests = new Set<Request>()
+test('M4-01 register, inspect, edit, favorite and filter two local repositories by keyboard and pointer', async () => {
+  flow = projectFlow(page, root)
+  page.on('request', (req) => projectRequests.add(req))
+  page.on('requestfinished', (req) => projectRequests.delete(req))
+  page.on('requestfailed', (req) => {
+    projectRequests.delete(req)
+    errors.push(new URL(req.url()).pathname.replace(/[a-f0-9-]{36}/g, 'id'))
+  })
+  page.on('response', (res) => {
+    if (res.status() >= 400)
+      errors.push(
+        res.request().method() + ' ' + new URL(res.url()).pathname.replace(/[a-f0-9-]{36}/g, 'id'),
+      )
+  })
+  await flow.arrange()
+})
+test('M4-02 project Mock conversations and General show distinct histories', async () => {
+  heldRoom = await flow.conversations()
+})
+test('M4-03 delayed project history and rapid switching cannot revert the selected workspace', async () => {
+  await flow.delayed(heldRoom)
+})
+test('M4-04 restart restores project, theme and history across responsive layouts', async () => {
+  // Let the final selection's subscription reads settle before destroying the document.
+  await Promise.all([...projectRequests].map(async (r) => (await r.response())?.finished()))
+  await page.goto('about:blank')
+  await server.app.close()
+  await launch()
+  await flow.restored()
+})
+test('M4-05 archive, restore, remove and verify files, history and native restrictions', async () => {
+  await flow.removal()
+  assert.deepEqual(errors, [])
+})
+test('M4-06 missing folder clears stale details and supports explicit refresh after recovery', async () => {
+  await flow.moved()
   assert.deepEqual(errors, [])
 })

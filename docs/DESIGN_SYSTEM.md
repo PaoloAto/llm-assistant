@@ -1,6 +1,6 @@
 # JARVIS design system
 
-The approved direction uses Precision Command Center (A) with the restrained reading column of Focus Workspace (B). One local shell serves four destinations. Keep the active task, mode and next action visible. Only link to working screens.
+The approved direction uses Precision Command Center (A) with the restrained reading column of Focus Workspace (B). One local shell serves five destinations. Keep the active task, mode and next action visible. Only link to working screens.
 
 ## Foundations
 
@@ -32,6 +32,8 @@ Use local Manrope for controls and body copy, Space Grotesk for identity and hea
 - **Settings** — Use a labeled select and switches. Save through the authenticated settings route. Leave the provider locked to Mock. Changes that affect authority require a separate backend review.
 
 ## Interaction and accessibility
+
+Projects pairs a searchable list with one detail view. A selected row identifies the preview. The Active label and workspace selector identify conversation scope. Opening a project changes scope explicitly. Use branch, commit and three labeled file counts for Git observations, with a timestamp and separate failure states. On phones, show one pane at a time and return keyboard focus to the project row. Native dialogs hold focus during edits and confirmation. Keep local paths and remote coordinates as wrapping text. Project rules in `apps/web/src/projects.css` use the shell tokens.
 
 Use the shared Start, Threads, Stamp, State and Core components in `ui.tsx` and the page-level access, heading and fact groups. Use buttons for actions and anchors for destinations. Preserve the skip control, route focus, 3 px focus rings, named scrolling region and 2 px composer focus outline. Do not force focus onto a touch keyboard. Render untrusted content as wrapping text. Keep newlines, never interpret HTML and copy only on an explicit action.
 

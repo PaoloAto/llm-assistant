@@ -37,7 +37,7 @@ export class Session {
 }
 export type Log = (name: string) => void
 
-export function gateway(server: Server, session: Session, log: Log) {
+export function gateway(server: Server, session: Session, log: Log, visible: (key: string) => boolean) {
   const ws = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false })
   const clients = new Map<WebSocket, string | null>()
   const alive = new Set<WebSocket>()
@@ -69,7 +69,7 @@ export function gateway(server: Server, session: Session, log: Log) {
         try {
           if (binary || client.bufferedAmount > 65536) throw new Error()
           const { conversationId } = subscribe.parse(JSON.parse(bytes.toString()))
-          clients.set(client, conversationId)
+          clients.set(client, conversationId && visible(conversationId) ? conversationId : null)
           client.send(JSON.stringify(event.parse({ type: 'subscribed', conversationId })))
         } catch {
           client.close(1008, 'Invalid subscription')
@@ -88,6 +88,7 @@ export function gateway(server: Server, session: Session, log: Log) {
       const change = event.parse(value)
       const data = JSON.stringify(change)
       if (change.type !== 'message.delta') log(change.type)
+      if ('conversationId' in change && change.conversationId && !visible(change.conversationId)) return
       for (const [client, conversationId] of clients) {
         if (client.readyState !== WebSocket.OPEN) continue
         if ('turnId' in change && change.conversationId !== conversationId) continue

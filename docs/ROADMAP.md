@@ -1,6 +1,6 @@
 # JARVIS roadmap
 
-The owner approved separate application and native integration tracks. [M0.3B.3 Stage A](milestones/M0.3B.3A.md), [M1](milestones/M1.md) and [M2.H1](milestones/M2.md) are independently accepted for scope. M2-02 is closed. M0 remains incomplete. The target remains NT$0 in additional mandatory monthly subscriptions, subject to verified rights and billing. M3 and later milestones remain planned.
+The owner approved separate application and native integration tracks. [M0.3B.3 Stage A](milestones/M0.3B.3A.md), [M1](milestones/M1.md) and [M2.H1](milestones/M2.md) are independently accepted for scope. M2-02 is closed. M0 remains incomplete. The target remains NT$0 in additional mandatory monthly subscriptions, subject to verified rights and billing. M4.0 precedes M3 so local project organization can proceed independently of native execution.
 
 ## V0.1 · Functional Codex web application
 
@@ -12,7 +12,7 @@ The owner approved separate application and native integration tracks. [M0.3B.3 
 | [M0.COMPAT.1](milestones/M0.COMPAT.1.md) | Accepted for version-bound read-only diagnostics. M2-02 closed. |
 | [M0.COMPAT.1.H1](milestones/M0.COMPAT.1.H1.md) | Independently accepted. COMPAT-01 closed. Stale evidence revokes diagnostic access. |
 | [M0.3B.3 Stage B.0](milestones/M0.3B.3B.0.md) | Independently accepted for offline engineering. Rehearsed single-use authorization, durable debits and native protocol changes. Zero live submissions. |
-| [M0.3B.3 Stage B.0.H1](milestones/M0.3B.3B.0.H1.md) | Current checkpoint pending independent review. Detect changes to effective route policy across inspections. Resolve billing and seat evidence before considering isolation or issuer deployment. |
+| [M0.3B.3 Stage B.0.H1](milestones/M0.3B.3B.0.H1.md) | Independently accepted for route continuity. Resolve billing and seat evidence before considering isolation or issuer deployment. |
 | M0.3B.3 Stage B | Blocked pending independent acceptance of prerequisites and explicit owner approval. Limit the experiment to two submissions with the approved model, workspace, spend and tool controls. Verify durable single use, restart, resumption, exact recall, terminal completion, usage and cleanup. |
 | M3 | Separately review production integration. Detect supported Codex, show account, workspace, execution and billing status, select models and reasoning, persist provider thread identity, stream, cancel, resume, enforce permissions, monitor usage and recover from errors. Complete an authorized development task from the browser. |
 
@@ -20,7 +20,8 @@ The owner approved separate application and native integration tracks. [M0.3B.3 
 
 | Stage | Objective and acceptance |
 | --- | --- |
-| M4 | Register multiple repositories, scan project structure and verify status, branches, history, diffs and project permissions. |
+| [M4.0](milestones/M4.0.md) | Pending independent review. Register local roots, inspect read-only Git status and restore the active workspace and project-specific Mock histories. |
+| M4.1 | Proposed. Review advanced repository awareness, related repositories, history, diffs, project management and permission boundaries separately. |
 | M5 | Mandatory acceptance requires a working local Obsidian Markdown vault without paid services. Generate traceable Markdown knowledge, decisions and handoffs. Verify indexing, search, editing, context assembly and staleness detection. |
 | M6 | Validate versioned skills, inputs, permission declarations, favorites, execution history and quick access with onboarding, planning, implementation, audit, fixing, testing, handoff and refresh workflows. |
 | M7 | Verify tasks, Kanban, milestones, dependencies, assignments, acceptance criteria, progress, reports and review evidence across restarts. |

@@ -3,7 +3,7 @@ import { existsSync, lstatSync, mkdirSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 
-export const version = 2
+export const version = 3
 export const initial = `
 CREATE TABLE settings (
  singleton INTEGER PRIMARY KEY CHECK(singleton=1),
@@ -36,11 +36,25 @@ CREATE TABLE messages (
 PRAGMA user_version=1;
 `
 
-const personalize = `
+export const personalize = `
 ALTER TABLE settings ADD COLUMN theme TEXT NOT NULL DEFAULT 'dark' CHECK(theme IN ('dark','light','system'));
 ALTER TABLE settings ADD COLUMN reducedMotion INTEGER NOT NULL DEFAULT 0 CHECK(reducedMotion IN (0,1));
 ALTER TABLE settings ADD COLUMN sidebarCollapsed INTEGER NOT NULL DEFAULT 0 CHECK(sidebarCollapsed IN (0,1));
 PRAGMA user_version=2;
+`
+
+const projects = `
+CREATE TABLE projects (
+ id TEXT PRIMARY KEY, path TEXT NOT NULL, identity TEXT NOT NULL UNIQUE,
+ metadata TEXT NOT NULL, favorite INTEGER NOT NULL CHECK(favorite IN (0,1)),
+ archived INTEGER NOT NULL CHECK(archived IN (0,1)),
+ createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL, lastOpenedAt TEXT
+) STRICT;
+ALTER TABLE conversations ADD COLUMN projectId TEXT REFERENCES projects(id) ON DELETE SET NULL;
+CREATE INDEX projectHistory ON conversations(projectId,updatedAt DESC);
+ALTER TABLE settings ADD COLUMN activeProjectId TEXT REFERENCES projects(id) ON DELETE SET NULL;
+ALTER TABLE settings ADD COLUMN revision INTEGER NOT NULL DEFAULT 0 CHECK(revision>=0);
+PRAGMA user_version=3;
 `
 
 function definition(db: DatabaseSync) {
@@ -54,16 +68,21 @@ export function migrate(db: DatabaseSync) {
     db.exec(initial)
     const now = new Date().toISOString()
     db.prepare("INSERT INTO settings VALUES(1,'mock',1,?,?)").run(now, now)
-  } else if (current !== 1 && current !== version) throw Error('Unsupported storage')
+  } else if (current !== 1 && current !== 2 && current !== version) throw Error('Unsupported storage')
   const reference = new DatabaseSync(':memory:')
   try {
     reference.exec(initial)
     // Store owns the transaction through full row and history validation.
-    if (current !== version) {
+    if (current === 0 || current === 1) {
       if (definition(db) !== definition(reference)) throw Error('Invalid legacy storage')
       db.exec(personalize)
     }
     reference.exec(personalize)
+    if (current !== version) {
+      if (definition(db) !== definition(reference)) throw Error('Invalid legacy storage')
+      db.exec(projects)
+    }
+    reference.exec(projects)
     if (
       definition(db) !== definition(reference) ||
       db.prepare('PRAGMA integrity_check').get()?.integrity_check !== 'ok' ||

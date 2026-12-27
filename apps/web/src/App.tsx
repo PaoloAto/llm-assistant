@@ -4,6 +4,7 @@ import {
   ChevronRight,
   CircleAlert,
   Cpu,
+  FolderKanban,
   LayoutDashboard,
   MessagesSquare,
   PanelLeft,
@@ -14,10 +15,12 @@ import { explain, request, useWorkspace, type Snapshot } from './client.ts'
 import { Core, href } from './ui.tsx'
 import { Conversations } from './Conversations.tsx'
 import { Overview, Providers, Settings } from './Pages.tsx'
+import { Projects } from './Projects.tsx'
 
 const pages = [
   ['overview', 'Overview', LayoutDashboard],
   ['conversations', 'Conversations', MessagesSquare],
+  ['projects', 'Projects', FolderKanban],
   ['providers', 'Providers', Cpu],
   ['settings', 'Settings', Settings2],
 ] as const
@@ -36,7 +39,7 @@ function route() {
 
 export function App() {
   const [{ page, key }, navigate] = useState(route)
-  const { data, connected, problem, settingsSaved } = useWorkspace(key)
+  const { data, connected, problem, settingsSaved, projectsSaved } = useWorkspace(key)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
@@ -63,13 +66,33 @@ export function App() {
     }
   }
   const actions = {
+    project: async (path: string, body: object) => {
+      if (pending.current || !connected || !data?.catalog) throw new c.Problem('BUSY')
+      pending.current = true
+      setBusy(true)
+      setError('')
+      try {
+        const catalog = await request(c.catalog, path, { ...body, revision: data.catalog.revision })
+        projectsSaved(catalog)
+        if (catalog.activeProjectId !== data.catalog.activeProjectId && route().key)
+          location.hash = '#/conversations'
+        return catalog
+      } finally {
+        pending.current = false
+        setBusy(false)
+      }
+    },
+    select: (projectId: string | null) =>
+      void actions.project('projects/active', { projectId }).catch((e) => setError(explain(e))),
     create: () =>
       action(async () => {
+        const before = location.hash
         const row = await request(c.conversation, 'conversations', {
           provider: 'mock',
+          projectId: data?.catalog?.activeProjectId,
           requestId: crypto.randomUUID(),
         })
-        location.hash = href(row.id)
+        if (location.hash === before) location.hash = href(row.id)
       }),
     refresh: () =>
       action(async () => {
@@ -102,6 +125,8 @@ export function App() {
   )
 }
 export type Actions = {
+  project?: (path: string, body: object) => Promise<c.Catalog>
+  select?: (projectId: string | null) => void
   create: () => void
   refresh: () => void
   send: (content: string, sent: () => void) => void
@@ -196,7 +221,8 @@ export function Workspace({ data, page, selected, connected, busy, error, action
             >
               <PanelLeft />
             </button>
-            Workspace
+            {!data?.catalog?.projects.length && 'Workspace'}
+            {!!data?.catalog?.projects.length && <Switcher {...{ data, actions, disabled }} />}
             <ChevronRight />
             <b>{title}</b>
           </div>
@@ -212,6 +238,11 @@ export function Workspace({ data, page, selected, connected, busy, error, action
           </div>
         </header>
         <main id="main" ref={main} tabIndex={-1} aria-label={title}>
+          {!!data?.catalog?.projects.length && (
+            <div className="mobileScope">
+              <Switcher {...{ data, actions, disabled }} />
+            </div>
+          )}
           {error && (
             <div role="alert">
               <CircleAlert />
@@ -229,10 +260,16 @@ export function Workspace({ data, page, selected, connected, busy, error, action
           )}
           {data &&
             (page === 'conversations' ? (
-              <Conversations {...{ data, selected, actions, disabled, connected, error }} />
+              <Conversations
+                key={data.catalog?.activeProjectId ?? 'general'}
+                {...{ data, selected, actions, disabled, connected, error }}
+              />
             ) : (
               <div key={page} className="scroll">
                 {page === 'overview' && <Overview {...{ data, connected, disabled, actions, error }} />}
+                {page === 'projects' && data.catalog && actions.project && (
+                  <Projects catalog={data.catalog} change={actions.project} disabled={disabled} />
+                )}
                 {page === 'providers' && (
                   <Providers
                     items={data.providers}
@@ -247,5 +284,28 @@ export function Workspace({ data, page, selected, connected, busy, error, action
         </main>
       </div>
     </div>
+  )
+}
+
+function Switcher({ data, actions, disabled }: { data: Snapshot; actions: Actions; disabled: boolean }) {
+  return (
+    <label className="workspaceChoice">
+      <FolderKanban aria-hidden="true" />
+      <select
+        aria-label="Active workspace"
+        disabled={disabled}
+        value={data.catalog?.activeProjectId ?? ''}
+        onChange={(e) => actions.select?.(e.target.value || null)}
+      >
+        <option value="">General workspace</option>
+        {data.catalog?.projects
+          .filter((p) => !p.archived)
+          .map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+      </select>
+    </label>
   )
 }

@@ -1,6 +1,6 @@
 # JARVIS · Local development workspace
 
-JARVIS is a single-user development command center in progress. The local website offers **simulated conversations** and **read-only Codex diagnostics**. It does not send messages to an AI model, execute commands from chat or grant native access.
+JARVIS is a single-user development command center in progress. The local website offers **project workspaces**, **local Git status**, **simulated conversations** and **read-only Codex diagnostics**. It does not send messages to an AI model, execute commands from chat or grant native access.
 
 ## Start on Windows
 
@@ -19,9 +19,17 @@ Open **[http://127.0.0.1:4317/](http://127.0.0.1:4317/)** directly in the addres
 4. In **Settings**, choose Dark, Light or System, reduce motion, collapse desktop navigation or switch off **Send with Enter** for multiline input. Changes save locally. Shift + Enter inserts a line when Enter sends.
 5. **Providers** shows Mock, read-only Codex and planned integrations. Startup and **Refresh diagnostics** can start the installed Codex CLI and contact authenticated services for metadata. A missing or unsupported client leaves Mock usable. No automatic login, live thread, model turn, billing change or API fallback is available.
 
+## Projects
+
+Choose **Projects → Add project**. Paste the full path to a local directory you control. Register a repository root to see Git status. Other folders work too. Use the actual folder, without symlinks or junctions. Editing the path can reconnect a moved folder. JARVIS never searches your computer for projects.
+
+Inspect a row to see its last local check. **Refresh** checks again without fetching. **Open project** sets the active workspace. Use **Project conversations** to start or resume a Mock chat. Use the workspace selector to switch projects or return to **General workspace**. Selection applies to this local installation across tabs. Project files and metadata stay out of the prompt.
+
+Archive hides associated conversations until restore. Removing a registration moves them to General and leaves all files in place. Check the confirmation carefully. See [inspection limits and recovery](docs/milestones/M4.0.md).
+
 ## Data and privacy
 
-The first M2 launch upgrades the M1 settings table in place. If you need to return to M1, back up its data directory while stopped before launching M2. M1 cannot open the newer schema. Drafts stay in tab memory while switching conversations. Reloading or leaving Conversations discards them.
+Before the first M4.0 launch, stop the app and back up its data directory. Schema 3 upgrades versions 1 and 2 in place, preserving preferences and existing conversations under General. Older builds cannot open the newer schema. Project details including paths are private local data. Drafts stay in tab memory within a workspace. Reloading, switching workspace or leaving Conversations discards them.
 
 SQLite keeps settings, messages and attempt history in `%LOCALAPPDATA%\JARVIS\application.sqlite` on Windows or `$XDG_DATA_HOME/JARVIS/application.sqlite` (default `~/.local/share/JARVIS/application.sqlite`) elsewhere. It is plaintext. Use a private OS account and avoid entering secrets. Stop JARVIS before copying its entire data folder for backup. Keep it outside Git. The separate JARVIS-M0 protected authorization registry must remain untouched.
 
@@ -36,7 +44,7 @@ Use only on a trusted local machine. The loopback session guards against other w
 | `pnpm typecheck`, `pnpm lint` | Strict TypeScript across the workspace and Biome for the application |
 | `pnpm test` | Run both offline groups below |
 | `pnpm test:m0` | Accepted native safety and protocol regressions |
-| `pnpm test:m1` | M1 and M2 application, database, HTTP, WebSocket and component tests |
+| `pnpm test:m1` | Application, database, HTTP, WebSocket, project registry and Git tests. Local Git is needed for fixtures. |
 | `pnpm build` | Typecheck and produce the Vite client in apps/web/dist |
 | `pnpm test:e2e` | Isolated Playwright browser tests with screenshots in ignored .artifacts |
 | `pnpm probe:doctor`, `pnpm probe:account`, `pnpm probe:models`, `pnpm probe:usage`, `pnpm probe:routing`, `pnpm probe:activation` | Optional [read-only native checks](docs/milestones/M0.md). Keep output private. |

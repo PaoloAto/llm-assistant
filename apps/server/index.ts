@@ -4,6 +4,8 @@ import { Store, version } from '@jarvis/database'
 import { Conversations } from '@jarvis/core'
 import * as c from '@jarvis/contracts'
 import { gateway, Session, type Log } from './gateway.ts'
+import { directory } from './workspace.ts'
+import { inspect } from './repository.ts'
 
 export type Assets = Map<string, { content: string | Uint8Array; type: string }>
 function input<T>(schema: c.Schema<T>, body: unknown) {
@@ -19,6 +21,9 @@ const codes = {
   NOT_FOUND: 404,
   INTERNAL: 500,
   UNAVAILABLE: 503,
+  INVALID_PATH: 400,
+  PATH_UNAVAILABLE: 422,
+  STALE_PROJECT: 409,
 }
 export function application(options: {
   port: number
@@ -39,7 +44,7 @@ export function application(options: {
   })
   const db = new Store(file)
   log(db.migrated ? 'storage.migrated' : 'storage.restored')
-  const sockets = gateway(app.server, session, log)
+  const sockets = gateway(app.server, session, log, (key) => db.get(key).projectId === db.active())
   let healthy = true
   const service = new Conversations(db, registry, sockets.publish, () => {
     healthy = false
@@ -121,17 +126,99 @@ export function application(options: {
   })
   app.get('/api/settings', async () => db.settings())
   app.patch('/api/settings', async (req) => db.save(input(c.preferences, req.body)))
-  app.get('/api/conversations', async () => db.list())
+  function changed(catalog: c.Catalog) {
+    sockets.publish({ type: 'projects.changed', revision: catalog.revision })
+    return catalog
+  }
+  app.get('/api/projects', async () => db.catalog())
+  app.get('/api/projects/:id', async (req) => db.project(input(c.params, req.params).id).record)
+  app.post('/api/projects', async (req) => {
+    const { fields, revision } = input(c.register, req.body)
+    const { path, identity } = await directory(fields.path)
+    return changed(db.register({ ...fields, path }, identity, revision))
+  })
+  app.post('/api/projects/active', async (req) => {
+    const { projectId, revision } = input(c.selectProject, req.body)
+    return changed(db.select(projectId, revision))
+  })
+  app.patch('/api/projects/:id', async (req) => {
+    const key = input(c.params, req.params).id
+    const data = input(c.updateProject, req.body)
+    db.project(key)
+    if (!('fields' in data)) return changed(db.update(key, data))
+    const { path, identity } = await directory(data.fields.path)
+    return changed(db.update(key, { ...data, fields: { ...data.fields, path } }, identity))
+  })
+  app.post('/api/projects/:id/remove', async (req) => {
+    const { revision } = input(c.removal, req.body)
+    return changed(db.remove(input(c.params, req.params).id, revision))
+  })
+  const inspections = new Set<Promise<c.Inspection>>()
+  app.get('/api/projects/:id/repository', async (req) => {
+    const key = input(c.params, req.params).id
+    // A preview may arrive just after a removal or archive. This branch
+    // performs no filesystem operation and returns no prior metadata.
+    if (
+      req.headers['x-jarvis-snapshot'] === '1' &&
+      !db.catalog().projects.some((p) => p.id === key && !p.archived)
+    )
+      return { state: 'unavailable', refreshedAt: new Date().toISOString() }
+    const { record, identity } = db.project(key)
+    if (record.archived) throw new c.Problem('NOT_FOUND')
+    if (inspections.size >= 2) return { state: 'busy', refreshedAt: new Date().toISOString() }
+    const roots = () =>
+      db
+        .catalog()
+        .projects.filter((p) => !p.archived)
+        .map((p) => ({
+          id: p.id,
+          path: p.path,
+          identity: db.project(p.id).identity,
+        }))
+    const allowed = roots()
+    const operation = inspect({ path: record.path, identity }, allowed)
+    inspections.add(operation)
+    try {
+      const result = await operation
+      // A favorite or workspace switch does not revoke directory access.
+      // If a root disappeared, discard even a successful worktree observation.
+      const current = roots()
+      if (
+        allowed.some(
+          (a) => !current.some((b) => b.id === a.id && b.path === a.path && b.identity === a.identity),
+        )
+      )
+        return { state: 'unavailable', refreshedAt: new Date().toISOString() }
+      return result
+    } finally {
+      inspections.delete(operation)
+    }
+  })
+  function scoped(params: unknown) {
+    const key = input(c.params, params).id
+    if (db.get(key).projectId !== db.active()) throw new c.Problem('NOT_FOUND')
+    return key
+  }
+  app.get('/api/conversations', async () => db.list(db.active()))
   app.post('/api/conversations', async (req) => service.create(input(c.create, req.body)))
-  app.get('/api/conversations/:id', async (req) => db.history(input(c.params, req.params).id))
+  app.get('/api/conversations/:id', async (req) => {
+    // A subscription read can race a workspace change in another tab. Return
+    // an empty snapshot, never the conversation in the previous scope.
+    if (req.headers['x-jarvis-snapshot'] === '1') {
+      const key = input(c.params, req.params).id
+      return db.get(key).projectId === db.active() ? db.history(key) : null
+    }
+    return db.history(scoped(req.params))
+  })
   app.post('/api/conversations/:id/messages', async (req) =>
-    service.send(input(c.params, req.params).id, input(c.send, req.body)),
+    service.send(scoped(req.params), input(c.send, req.body)),
   )
   app.post('/api/conversations/:id/cancel', async (req) =>
-    service.cancel(input(c.params, req.params).id, input(c.cancel, req.body)),
+    service.cancel(scoped(req.params), input(c.cancel, req.body)),
   )
   app.addHook('preClose', async () => {
     healthy = false
+    await Promise.allSettled(inspections)
     await sockets.close()
   })
   app.addHook('onClose', async () => {

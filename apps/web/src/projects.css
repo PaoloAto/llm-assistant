@@ -1,0 +1,358 @@
+.workspaceChoice,
+.mobileScope,
+.projectSearch,
+.projectActions,
+.tags,
+.commit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.workspaceChoice select {
+  color: var(--main);
+  max-width: min(25vw, 260px);
+  background: var(--base);
+  text-overflow: ellipsis;
+}
+.mobileScope,
+.projects .projectBack {
+  display: none;
+}
+.projects {
+  overflow-wrap: anywhere;
+}
+.projects .headline {
+  margin-bottom: 26px;
+}
+.projectWelcome {
+  min-height: 320px;
+}
+.projectGrid {
+  display: grid;
+  grid-template-columns: minmax(290px, 0.85fr) minmax(0, 1.4fr);
+  gap: clamp(24px, 3vw, 52px);
+}
+.projectGrid > * {
+  min-width: 0;
+}
+.projectDialog :is(input, textarea, select),
+.projectSearch {
+  width: 100%;
+  border: 1px solid var(--control);
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  min-height: var(--tap);
+  min-width: 0;
+  font-weight: 500;
+}
+.projectSearch input {
+  min-width: 0;
+  width: 100%;
+  height: var(--tap);
+  border: 0;
+  background: none;
+  cursor: text;
+}
+.projectSearch {
+  padding-block: 0;
+  color: var(--hint);
+}
+.projectSearch input,
+.projectDialog {
+  color: var(--ink);
+}
+.projectSearch input:focus {
+  outline: none;
+}
+.projectSearch:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.projectSearch input::placeholder,
+.projectDialog input::placeholder {
+  color: var(--hint);
+  opacity: 1;
+}
+.projectFilters {
+  margin: 12px 0 20px;
+}
+.projectFilters select {
+  padding-inline: 8px;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+.projectRow {
+  position: relative;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 135px;
+}
+.projectRow + .projectRow {
+  border-top: 1px solid var(--edge);
+}
+.projectRow .projectPick {
+  display: grid;
+  grid-template-columns: 100%;
+  width: 100%;
+  text-align: left;
+  padding: 18px 16px;
+  gap: 4px;
+  border: 0;
+  border-radius: 0;
+  background: var(--panel);
+}
+.projectPick .line {
+  padding-right: 38px;
+  flex-wrap: wrap;
+  font-size: 16px;
+  gap: 7px;
+}
+.projectPick .brief {
+  color: var(--hint);
+  font-size: 13px;
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.projectPick small:first-of-type {
+  margin-top: 6px;
+  font-weight: 700;
+}
+.projects time {
+  display: inline;
+}
+.projectRow .favorite {
+  position: absolute;
+  right: 6px;
+  top: 7px;
+  color: var(--hint);
+}
+.projectRow .favorite[aria-pressed="true"] {
+  color: var(--warn);
+}
+.projectPick[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--hi) 65%, var(--panel));
+  box-shadow: inset 3px 0 var(--main);
+}
+:where(.projectPick[aria-pressed="true"] .line) svg {
+  color: var(--main);
+}
+.projectPick:focus-visible {
+  outline-offset: -4px;
+}
+.projects .projectPick:hover {
+  background: var(--hi);
+}
+.projectDetail:focus {
+  outline-offset: 5px;
+}
+.projectDetail h2 {
+  font-size: 28px;
+  margin: 4px 0 8px;
+}
+.tags,
+.projectActions {
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.tags span {
+  background: var(--base);
+  color: var(--hint);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  font-size: 12px;
+  padding: 4px 9px;
+}
+.tags span:first-child {
+  color: var(--main);
+}
+.projectActions {
+  gap: 18px;
+}
+.projects .projectActions a {
+  min-height: var(--tap);
+  border-radius: var(--radius);
+  padding-block: 10px;
+}
+.projectActions a:hover {
+  background: color-mix(in srgb, var(--main) 90%, var(--ink));
+}
+.repository {
+  margin: 22px 0 18px;
+}
+.repository .between {
+  flex-wrap: wrap;
+}
+.repository .block:first-child,
+.repository small.block {
+  padding-block: 9px;
+}
+.commit svg,
+.repository h3 svg {
+  color: var(--main);
+}
+.repoBody .state {
+  white-space: nowrap;
+}
+.commit {
+  margin: 12px 0;
+  color: var(--hint);
+  font-size: 13px;
+}
+.commit code {
+  color: var(--main);
+}
+.repository p code {
+  display: block;
+  color: var(--ink);
+}
+.counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: var(--radius);
+  padding: 14px 0;
+  background: var(--base);
+  margin: 18px 0;
+}
+.counts div {
+  display: flex;
+  flex-direction: column-reverse;
+  text-align: center;
+}
+.counts :where(div) + div {
+  border-left: 1px solid var(--edge);
+}
+.counts dd {
+  font: 600 24px var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.counts dt {
+  font-size: 12px;
+}
+.counts dt::first-letter {
+  text-transform: uppercase;
+}
+.projectMeta > div {
+  display: grid;
+  grid-template-columns: 115px 1fr;
+  gap: 10px;
+  padding-block: 4px;
+  font-size: 13px;
+}
+.projectMeta dd::first-letter {
+  text-transform: none;
+}
+.projectDetail .projectActions:last-child {
+  border-top: 1px solid var(--edge);
+  padding-top: 8px;
+}
+.projects .failure {
+  color: var(--danger);
+}
+.projectDialog {
+  border: 1px solid var(--control);
+  background: var(--panel);
+  border-radius: var(--panel-radius);
+  width: min(560px, calc(100vw - 24px));
+  max-height: 90dvh;
+  padding: 20px 24px;
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+.projectDialog::backdrop {
+  background: color-mix(in srgb, #05101c 70%, transparent);
+}
+.projectDialog form,
+.fieldPair,
+.projectDialog label {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.projectDialog label {
+  gap: 6px;
+  font-weight: 700;
+  cursor: default;
+}
+.projectDialog :is(input, textarea) {
+  cursor: text;
+  background: var(--base);
+}
+.projectDialog textarea {
+  resize: vertical;
+}
+.fieldPair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.projectDialog summary {
+  cursor: pointer;
+  line-height: 44px;
+  color: var(--main);
+  font-weight: 700;
+}
+.projectDialog details > * + * {
+  margin-top: 10px;
+}
+.projectSubmit {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+@media (max-width: 1000px) {
+  .projectGrid {
+    grid-template-columns: minmax(262px, 0.85fr) minmax(0, 1.3fr);
+    gap: 18px;
+  }
+  .projectMeta > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .projectGrid .block {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .projectGrid {
+    display: block;
+  }
+  .projects:not(.inspecting) .projectDetail,
+  .inspecting .projectList {
+    display: none;
+  }
+  .projects .projectBack,
+  .mobileScope {
+    display: flex;
+  }
+  .mobileScope {
+    padding: 4px 16px;
+    background: var(--base);
+  }
+  .workspaceChoice select {
+    max-width: calc(100vw - 72px);
+  }
+  .projectDetail h2 {
+    font-size: 23px;
+  }
+  .projects .headline {
+    margin-bottom: 16px;
+  }
+  .projectDialog {
+    padding: 12px 16px;
+  }
+  .fieldPair {
+    grid-template-columns: 1fr;
+  }
+  .projectDialog input,
+  .projectDialog textarea,
+  .projectSearch input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 370px) {
+  .rail nav .nav {
+    font-size: 10px;
+  }
+}

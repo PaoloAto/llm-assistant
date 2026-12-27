@@ -27,10 +27,11 @@ The offline readiness drill exercises the existing separate replay registry with
 
 ## Storage and lifecycle
 
-Use the single Node 24 SQLite stack already used for M0, with separate files and connections. Four tables, two migrations and explicit prepared statements keep the transaction boundaries visible. No ORM, separate driver or generated migration tool is needed for this schema. Re-evaluate Drizzle as the data model grows. Node 24.11 still labels this API experimental.
+Use the single Node 24 SQLite stack already used for M0, with separate files and connections. Five tables, three migrations and explicit prepared statements keep the transaction boundaries visible. No ORM, separate driver or generated migration tool is needed for this schema. Re-evaluate Drizzle as the data model grows. Node 24.11 still labels this API experimental.
 
 - Version 1 uses STRICT tables. Settings is a singleton. Conversations and turns store a provider and unique request IDs. A turn references its conversation. Each ordered message belongs to the matching attempt and conversation. UUIDs are generated locally. Times use UTC ISO strings. No native thread exists to map in M1.
 - Version 2 adds theme, reduced-motion and sidebar columns with CHECK constraints after verifying the exact v1 structure. Existing timestamps and Enter behavior are preserved. Fresh installations follow both steps. The migration and record validation share the same transaction. M1 refuses v2 files.
+- Version 3 validates the v2 schema before adding projects. A UUID identifies each registration. The canonical folder, private filesystem identity, flags and timestamps have dedicated columns. Strict metadata JSON holds the name, description, type, tags, optional HTTPS coordinate and inert provider/model preferences. The settings singleton owns the active ID and project revision independently of appearance updates. Both active selection and conversation project IDs are nullable foreign keys with ON DELETE SET NULL. General is null. Archive clears active selection and hides retained history. Restore reopens access through selection. Archive and removal reject running project turns. A failed change rolls back its revision too.
 - An exclusive SQLite connection prevents another instance from recovering an active turn. Under a transaction the store initializes only an unversioned empty schema. It checks user_version, compares definitions with a fresh reference schema, checks integrity, foreign keys and application records, and reconciles interruptions. Unknown versions and invalid state fail startup. Preserve files for manual recovery. There is no downgrade, automatic backup, encryption or destructive reset.
 - Creation and send require distinct request IDs. Reuse is rejected even after restart. Send atomically stores a running turn, user text and an empty assistant message. A partial unique index permits one running attempt per conversation. At most eight are active overall.
 - Only Mock implements the stream interface. It echoes fixed text plus the supplied input, split by code points. Each delta is committed before publication. The generator ends once, fails deliberately on `/fail`, or stops on abort. Cancel must name the active turn. Settlement updates all states atomically. Shutdown stops sockets, aborts active work, waits for diagnostics and closes SQLite. A crash leaves partial text and the next launch marks the attempt interrupted without resubmission.
@@ -49,12 +50,21 @@ Except for minimal health, API callers must present the cookie and `X-Jarvis: 1`
 | GET health, GET system/status | Minimal liveness, authenticated database readiness and schema |
 | GET providers, POST providers/codex/diagnostics | Registry projection, request a read-only refresh with an empty object |
 | GET and PATCH settings | Read preferences and timestamps, require Mock and Enter, merge optional validated appearance fields |
-| GET and POST conversations | Recent-first list, create with provider mock and requestId |
+| GET projects, GET projects/:id | Registry with revision and activeProjectId, or a single projected record |
+| POST projects, PATCH projects/:id | Supply revision plus fields. A PATCH can instead change favorite or archived. |
+| POST projects/active | Supply revision and projectId, null for General |
+| POST projects/:id/remove | Supply revision and explicit confirm true. Registration metadata only. |
+| GET projects/:id/repository | Local status at this registered root, or bounded failure category. No path or command parameters. |
+| GET and POST conversations | Recent-first active scope, create with provider mock, requestId and matching projectId (omitted for General) |
 | GET conversations/:id | Summary, ordered messages and turns |
 | POST conversations/:id/messages | Submit content with a requestId |
 | POST conversations/:id/cancel | Cancel by turnId |
 
 The root document includes the validated theme enum and motion boolean as HTML data attributes before CSS loads. No inline script, change to CSP or browser persistence is needed. [Design conventions](DESIGN_SYSTEM.md) cover navigation, labeled activity, presentation and reflow. The worker projects read-only [compatibility](milestones/M0.COMPAT.1.md) separately from diagnostic completeness. Unsupported installation, route veto and validation failure are closed categories. Exceptions, executable paths and raw RPC data stay out of the browser. For an unknown binary even version discovery is withheld.
+
+Project registration is the only browser flow that accepts a local directory. The server rejects nonlocal path syntax, roots, dot segments and symlinks or junctions. It opens the directory to verify access. Duplicate checks cover canonical Windows case and filesystem identity. Refresh checks the registered location again before inspection and discards stale observations. See [Git boundaries](milestones/M4.0.md#local-inspection) for unsupported layouts. A path is never a provider grant.
+
+The active workspace is shared across tabs. Each registry mutation is conditional on the latest revision and publishes a projects.changed invalidation. The client rejects older snapshots, filters mismatched histories and clears the old conversation state on selection. Only the active scope can list, read, send or cancel a conversation. An obsolete subscription GET with X-Jarvis-Snapshot set to 1 can return JSON null. Direct out-of-scope reads return 404. Socket delivery checks current ownership before publication. Execution receives only the existing Mock input. Folder metadata and contents have no route to a provider.
 
 ## Event transport
 

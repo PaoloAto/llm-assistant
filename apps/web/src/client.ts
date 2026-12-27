@@ -1,10 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import * as c from '@jarvis/contracts'
 
-export async function request<T>(schema: c.Schema<T>, path: string, body?: unknown) {
+export async function request<T>(schema: c.Schema<T>, path: string, body?: unknown, snapshot = false) {
   const response = await fetch('/api/' + path, {
-    headers: { 'x-jarvis': '1', ...(body ? { 'content-type': 'application/json' } : {}) },
-    method: body ? (path === 'settings' ? 'PATCH' : 'POST') : 'GET',
+    headers: {
+      'x-jarvis': '1',
+      ...(snapshot ? { 'x-jarvis-snapshot': '1' } : {}),
+      ...(body ? { 'content-type': 'application/json' } : {}),
+    },
+    method: body
+      ? path === 'settings' || /^projects\/[a-f0-9-]{36}$/.test(path)
+        ? 'PATCH'
+        : 'POST'
+      : 'GET',
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(8000),
   })
@@ -26,11 +34,18 @@ export function explain(error: unknown) {
         return 'Conversation unavailable. Open a conversation from the list.'
       case 'INVALID_INPUT':
         return 'Check your input and try again.'
+      case 'STALE_PROJECT':
+        return 'Projects changed. Check the current workspace and try again.'
+      case 'INVALID_PATH':
+        return 'Use the full local directory path without shortcuts, links or junctions.'
+      case 'PATH_UNAVAILABLE':
+        return 'Folder unavailable. Check its location and read permissions.'
     }
   }
   return 'Unable to confirm the result. Reload and check the saved history before retrying.'
 }
 export interface Snapshot {
+  catalog?: c.Catalog
   status: { app: 'running'; storage: 'connected'; schema: number }
   providers: c.Providers
   list: c.Summary[]
@@ -63,6 +78,18 @@ export function appendDelta(h: c.History, frame: Extract<c.Change, { type: 'mess
 // Never replay a command. Duplicate frames can only cause an extra read.
 export function useWorkspace(key: string | null) {
   const [data, setData] = useState<Snapshot>()
+  const revision = useRef(-1)
+  function projectsSaved(catalog: c.Catalog) {
+    if (catalog.revision < revision.current) return
+    revision.current = catalog.revision
+    setData(
+      (old) =>
+        old &&
+        (old.catalog?.activeProjectId === catalog.activeProjectId
+          ? { ...old, catalog }
+          : { ...old, catalog, list: [], history: null }),
+    )
+  }
   // A new route renders before the previous subscription effect is cleaned up.
   // null is a valid workspace subscription. undefined means disconnected.
   const [subscribed, setSubscribed] = useState<string | null>()
@@ -97,24 +124,49 @@ export function useWorkspace(key: string | null) {
             dirty = false
             full = false
             const [history, base] = await Promise.all([
-              key ? request(c.history, 'conversations/' + key) : null,
+              key
+                ? request(c.history.nullable(), 'conversations/' + key, undefined, true).catch(
+                    (error) => {
+                      if (error instanceof c.Problem && error.message === 'NOT_FOUND') return null
+                      throw error
+                    },
+                  )
+                : null,
               everything
                 ? Promise.all([
                     request(c.status, 'system/status'),
                     request(c.providers, 'providers'),
                     request(c.list, 'conversations'),
                     request(c.settings, 'settings'),
+                    request(c.catalog, 'projects'),
                   ])
                 : null,
             ])
             if (!current()) return
-            snapshot = history
             if (base) {
-              const [status, providers, list, fetched] = base
+              const [status, providers, list, fetched, catalog] = base
+              if (
+                catalog.revision < revision.current ||
+                list.some((row) => row.projectId !== catalog.activeProjectId)
+              ) {
+                full = dirty = true
+                continue
+              }
+              revision.current = catalog.revision
+              snapshot = history?.conversation.projectId === catalog.activeProjectId ? history : null
+              if (key && !snapshot && location.hash === '#/conversations/' + key)
+                location.replace('#/conversations')
               // A successful PATCH can overtake this snapshot's settings GET.
               const settings = lastSave.current === saveAtStart ? fetched : (lastSave.current ?? fetched)
-              setData({ status, providers, list, settings, history })
-            } else setData((old) => (old ? { ...old, history } : old))
+              setData({ status, providers, list, settings, history: snapshot, catalog })
+            } else {
+              snapshot = history
+              setData((old) =>
+                old && history?.conversation.projectId === old.catalog?.activeProjectId
+                  ? { ...old, history }
+                  : old,
+              )
+            }
             setProblem('')
             setSubscribed(ready ? key : undefined)
           }
@@ -136,6 +188,10 @@ export function useWorkspace(key: string | null) {
         if (!current()) return
         try {
           const change = c.event.parse(JSON.parse(data))
+          if (change.type === 'projects.changed') {
+            revision.current = Math.max(revision.current, change.revision)
+            snapshot = null
+          }
           if (change.type === 'subscribed') {
             if (change.conversationId !== key) throw Error()
             ready = true
@@ -145,7 +201,11 @@ export function useWorkspace(key: string | null) {
             const history = appendDelta(snapshot, change)
             if (history) {
               snapshot = history
-              setData((old) => (old ? { ...old, history } : old))
+              setData((old) =>
+                old && history.conversation.projectId === old.catalog?.activeProjectId
+                  ? { ...old, history }
+                  : old,
+              )
               return
             }
           }
@@ -171,5 +231,5 @@ export function useWorkspace(key: string | null) {
       socket?.close()
     }
   }, [key])
-  return { data, connected: subscribed === key, problem, settingsSaved }
+  return { data, connected: subscribed === key, problem, settingsSaved, projectsSaved }
 }

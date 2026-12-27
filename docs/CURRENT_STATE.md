@@ -1,8 +1,12 @@
 # Current state
 
-**[M0.3B.3 Stage B.0.H1](milestones/M0.3B.3B.0.H1.md) awaits independent engineering review. Live execution is blocked.** [Stage B.0](milestones/M0.3B.3B.0.md) is independently accepted for offline engineering. [M0.COMPAT.1](milestones/M0.COMPAT.1.md) and [H1](milestones/M0.COMPAT.1.H1.md) are independently accepted. COMPAT-01, M1-01, M2-01 and M2-02 are closed. [M1](milestones/M1.md), [M2.H1](milestones/M2.md) and [Stage A](milestones/M0.3B.3A.md) remain accepted for scope. M0 is incomplete.
+**[M4.0 project workspaces](milestones/M4.0.md) awaits independent review. Native execution is blocked.** [M0.3B.3 Stage B.0.H1](milestones/M0.3B.3B.0.H1.md) and [Stage B.0](milestones/M0.3B.3B.0.md) are independently accepted for offline engineering. [M0.COMPAT.1](milestones/M0.COMPAT.1.md) and [H1](milestones/M0.COMPAT.1.H1.md) are independently accepted. COMPAT-01, M1-01, M2-01 and M2-02 are closed. [M1](milestones/M1.md), [M2.H1](milestones/M2.md) and [Stage A](milestones/M0.3B.3A.md) remain accepted for scope. M0 is incomplete.
 
 ## Usable today
+
+Stop the website and back up existing application data before the first schema 3 launch. Register an explicit local root under Projects. Inspect Git status, favorite or archive registrations and use the workspace selector to switch between General and project conversations. No account is required for this workflow. The two development tracks let M4.0 proceed while production provider work remains blocked.
+
+[M4.0 validation](milestones/M4.0.md#final-automated-results) passed frozen installation, strict types, lint, build, 454 M0 and 98 application cases, 30 focused tests, 552/552 twice and 19/19 three consecutive times in Edge. The 571 unique scenarios include all 535 accepted cases.
 
 Run `pnpm install`, then `pnpm dev` in the checkout. Use the [local website](http://127.0.0.1:4317/) for simulated streaming, cancellation, saved conversations, preferences and provider status. The [README](../README.md) covers startup, commands and troubleshooting. See [architecture](ARCHITECTURE.md) for storage, API and security boundaries.
 
@@ -22,4 +26,4 @@ The [B.0.H1 verification](milestones/M0.3B.3B.0.H1.md#verification) added 24 cas
 
 Only Mock can execute. Stage B has zero live submissions. The intended account, subscription and workspace, model entitlement, meter applicability, route equivalence, cost, practical isolation and trusted grant issuance still need independent verification. Readback cannot prove tool prevention. The Stage A alternative isolation and billing proposals remain unapproved.
 
-Stop for B.0.H1 review and [owner or administrator verification](milestones/M0.3B.3B.0.H1.md#owner-checklist). B0-01 now compares the actual validated routing constraints across processes. A match cannot establish the payer. The approval rehearsal uses disposable offline records only. Neither Stage B nor M3 is authorized. See the [M0 matrix](milestones/M0.md), [provider policy](PROVIDER_STRATEGY.md), [vision](VISION.md) and [roadmap](ROADMAP.md).
+Stop for M4.0 review. M4.1, M5, Stage B and M3 need separate authorization. [Owner or administrator verification](milestones/M0.3B.3B.0.H1.md#owner-checklist) is still outstanding. B0-01 compares validated routing constraints across processes. A match cannot establish the payer. The approval rehearsal uses disposable offline records only. See the [M0 matrix](milestones/M0.md), [provider policy](PROVIDER_STRATEGY.md), [vision](VISION.md) and [roadmap](ROADMAP.md).

@@ -12,12 +12,18 @@ import {
   send,
   conversation,
   type Turn,
+  catalog,
+  project,
+  projectInput,
+  updateProject,
+  type Update,
+  type ProjectInput,
 } from '@jarvis/contracts'
 import { migrate } from './schema.ts'
 export { storage, version } from './schema.ts'
 
 const now = () => new Date().toISOString()
-const columns = 'id,title,provider,status,createdAt,updatedAt'
+const columns = 'id,title,provider,status,createdAt,updatedAt,projectId'
 const turnColumns = 'id,conversationId,provider,status,startedAt,endedAt,reason'
 export class Store {
   private db: DatabaseSync
@@ -30,6 +36,7 @@ export class Store {
       this.migrated = this.atomic(() => {
         const created = migrate(this.db)
         this.settings()
+        this.catalog()
         for (const row of this.list()) {
           const h = this.history(row.id)
           const last = h.turns.at(-1)
@@ -109,11 +116,121 @@ export class Store {
       return this.settings()
     })
   }
-  list() {
+  active() {
+    return id
+      .nullable()
+      .parse(this.db.prepare('SELECT activeProjectId FROM settings').get()?.activeProjectId)
+  }
+  project(key: string) {
+    const row = this.db.prepare('SELECT * FROM projects WHERE id=?').get(id.parse(key))
+    if (!row) throw new Problem('NOT_FOUND')
+    const { metadata, identity, ...rest } = row
+    if (typeof metadata !== 'string' || typeof identity !== 'string' || !/^\d+:\d+:\d+$/.test(identity))
+      throw Error('Invalid project')
+    const fields = projectInput.parse({ ...JSON.parse(metadata), path: row.path })
+    return {
+      record: project.parse({
+        ...fields,
+        ...rest,
+        favorite: row.favorite === 1,
+        archived: row.archived === 1,
+      }),
+      identity,
+    }
+  }
+  catalog() {
+    const rows = this.db.prepare('SELECT id FROM projects ORDER BY rowid DESC').all()
+    const projects = rows.map((row) => this.project(String(row.id)).record)
+    const activeProjectId = this.active()
+    if (activeProjectId && !projects.some((p) => p.id === activeProjectId && !p.archived))
+      throw Error('Invalid active project')
+    return catalog.parse({
+      projects,
+      activeProjectId,
+      revision: this.db.prepare('SELECT revision FROM settings').get()?.revision,
+    })
+  }
+  private change(revision: number, fn: () => void) {
+    return this.atomic(() => {
+      if (
+        !this.db.prepare('UPDATE settings SET revision=revision+1 WHERE revision=?').run(revision)
+          .changes
+      )
+        throw new Problem('STALE_PROJECT')
+      fn()
+      return this.catalog()
+    })
+  }
+  select(key: string | null, revision: number) {
+    return this.change(revision, () => {
+      if (key !== null) {
+        if (this.project(key).record.archived) throw new Problem('NOT_FOUND')
+        this.db.prepare('UPDATE projects SET lastOpenedAt=? WHERE id=?').run(now(), key)
+      }
+      this.db.prepare('UPDATE settings SET activeProjectId=?').run(key)
+    })
+  }
+  private writeProject(key: string, fields: ProjectInput, identity: string, fresh: boolean) {
+    const { path, ...metadata } = projectInput.parse(fields)
+    const equivalent = (s: string) => (process.platform === 'win32' ? s.toLowerCase() : s)
+    for (const row of this.db.prepare('SELECT path,identity FROM projects WHERE id<>?').all(key))
+      if (row.identity === identity || equivalent(String(row.path)) === equivalent(path))
+        throw new Problem('DUPLICATE')
+    const at = now()
+    if (fresh)
+      this.db
+        .prepare('INSERT INTO projects VALUES(?,?,?,?,0,0,?,?,NULL)')
+        .run(key, path, identity, JSON.stringify(metadata), at, at)
+    else
+      this.db
+        .prepare('UPDATE projects SET path=?,identity=?,metadata=?,updatedAt=? WHERE id=?')
+        .run(path, identity, JSON.stringify(metadata), at, key)
+  }
+  register(fields: ProjectInput, identity: string, revision: number) {
+    return this.change(revision, () => this.writeProject(randomUUID(), fields, identity, true))
+  }
+  update(key: string, input: Update, identity?: string) {
+    const data = updateProject.parse(input)
+    return this.change(data.revision, () => {
+      this.project(key)
+      if ('fields' in data) {
+        if (!identity) throw new Problem('INVALID_PATH')
+        this.writeProject(key, data.fields, identity, false)
+      } else if ('favorite' in data) {
+        this.db
+          .prepare('UPDATE projects SET favorite=?,updatedAt=? WHERE id=?')
+          .run(+data.favorite, now(), key)
+      } else {
+        if (data.archived) this.detach(key)
+        this.db
+          .prepare('UPDATE projects SET archived=?,updatedAt=? WHERE id=?')
+          .run(+data.archived, now(), key)
+      }
+    })
+  }
+  private detach(key: string) {
+    if (this.db.prepare("SELECT 1 FROM conversations WHERE projectId=? AND status='running'").get(key))
+      throw new Problem('BUSY')
+    this.db.prepare('UPDATE settings SET activeProjectId=NULL WHERE activeProjectId=?').run(key)
+  }
+  remove(key: string, revision: number) {
+    return this.change(revision, () => {
+      this.project(key)
+      this.detach(key)
+      this.db.prepare('DELETE FROM projects WHERE id=?').run(key)
+    })
+  }
+  list(scope?: string | null) {
     return list.parse(
       this.db
-        .prepare('SELECT ' + columns + ' FROM conversations ORDER BY updatedAt DESC,rowid DESC')
-        .all(),
+        .prepare(
+          'SELECT ' +
+            columns +
+            ' FROM conversations ' +
+            (scope === undefined ? '' : 'WHERE projectId IS ? ') +
+            'ORDER BY updatedAt DESC,rowid DESC',
+        )
+        .all(...(scope === undefined ? [] : [scope])),
     )
   }
   get(key: string) {
@@ -145,14 +262,15 @@ export class Store {
       throw new Problem('DUPLICATE')
   }
   create(input: unknown) {
-    const { requestId, provider } = create.parse(input)
+    const { requestId, provider, projectId = null } = create.parse(input)
     return this.atomic(() => {
+      if (projectId !== this.active()) throw new Problem('STALE_PROJECT')
       this.unique(requestId)
       const key = randomUUID(),
         at = now()
       this.db
-        .prepare("INSERT INTO conversations VALUES(?,?,'New conversation',?,'empty',?,?)")
-        .run(key, requestId, provider, at, at)
+        .prepare("INSERT INTO conversations VALUES(?,?,'New conversation',?,'empty',?,?,?)")
+        .run(key, requestId, provider, at, at, projectId)
       return this.get(key)
     })
   }
@@ -161,6 +279,7 @@ export class Store {
     return this.atomic(() => {
       this.unique(requestId)
       const row = this.get(key)
+      if (row.projectId !== this.active()) throw new Problem('STALE_PROJECT')
       if (row.status === 'running') throw new Problem('BUSY')
       const at = now(),
         tid = randomUUID(),

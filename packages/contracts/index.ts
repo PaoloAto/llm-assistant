@@ -14,7 +14,11 @@ const prompt = z
   .min(1)
   .max(4000)
   .refine((s) => !s.includes('\0') && s.isWellFormed())
-export const create = z.strictObject({ provider: local, requestId: id })
+export const create = z.strictObject({
+  provider: local,
+  requestId: id,
+  projectId: id.nullable().optional(),
+})
 export const send = z.strictObject({ requestId: id, content: prompt })
 export const cancel = z.strictObject({ turnId: id })
 const appearance = z.strictObject({
@@ -33,6 +37,7 @@ export const status = z.strictObject({
 const state = z.enum(['running', 'completed', 'cancelled', 'failed', 'interrupted'])
 export const conversation = z.strictObject({
   id,
+  projectId: id.nullable().optional(),
   title: z.string().min(1).max(100),
   provider: local,
   status: z.enum(['empty', ...state.options]),
@@ -111,6 +116,7 @@ export type Providers = z.infer<typeof providers>
 export const subscribe = z.strictObject({ type: z.literal('subscribe'), conversationId: id.nullable() })
 const associated = { conversationId: id, turnId: id, messageId: id }
 export const event = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('projects.changed'), revision: z.int().nonnegative() }),
   z.strictObject({ type: z.literal('providers.changed') }),
   z.strictObject({ type: z.literal('subscribed'), conversationId: id.nullable() }),
   z.strictObject({ type: z.enum(['conversation.created', 'conversation.updated']), conversationId: id }),
@@ -140,6 +146,9 @@ export const fault = z.strictObject({
     'DUPLICATE',
     'BUSY',
     'UNAVAILABLE',
+    'INVALID_PATH',
+    'PATH_UNAVAILABLE',
+    'STALE_PROJECT',
     'INTERNAL',
   ]),
 })
@@ -150,3 +159,91 @@ export class Problem extends Error {
   }
 }
 export type Schema<T> = z.ZodType<T>
+
+// Never interpret preferences as provider selection or permission.
+export function privateText(s: string) {
+  return /[\p{Cc}\p{Cf}]|:\/\/[^\s/]*@|\b(?:bearer\s|sk-[\w-]{12}|gh[pousr]_|github_pat_|glpat-|AIza[\w-]{20}|AKIA[A-Z0-9]{16}|eyJ[\w-]+\.[\w-]+\.|-----BEGIN .*PRIVATE KEY)|(?:authorization|password|token|secret|api[_-]?key)\s*[:=]/iu.test(
+    s,
+  )
+}
+const text = (n: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(n)
+    .refine((s) => s.isWellFormed() && !privateText(s))
+// Public repository coordinates only. No credentials, query, fragments or local/file transports.
+export const remote = text(400)
+  .regex(/^https:\/\/[a-z0-9.-]+(?::\d{1,5})?(?:\/[\w.-]+){2,}$/i)
+  .refine((s) => URL.canParse(s) && !/\/\.{1,2}(?:\/|$)/.test(s))
+export const projectInput = z.strictObject({
+  name: text(80),
+  path: text(1024),
+  description: text(360).or(z.literal('')).default(''),
+  kind: text(50).default('Software'),
+  tags: z.array(text(32)).max(12).default([]),
+  remote: remote.nullable().default(null),
+  preferredProvider: z.enum(['mock', 'codex', 'google', 'claude']).nullable().default(null),
+  preferredModel: text(90)
+    .regex(/^[\w./-]+$/)
+    .nullable()
+    .default(null),
+})
+export const project = projectInput.extend({
+  id,
+  favorite: z.boolean(),
+  archived: z.boolean(),
+  createdAt: time,
+  updatedAt: time,
+  lastOpenedAt: time.nullable(),
+})
+const revision = z.int().nonnegative()
+export const catalog = z.strictObject({
+  revision,
+  activeProjectId: id.nullable(),
+  projects: z.array(project),
+})
+export const selectProject = z.strictObject({ projectId: id.nullable(), revision })
+export const register = z.strictObject({ fields: projectInput, revision })
+export const updateProject = z.union([
+  register,
+  z.strictObject({ favorite: z.boolean(), revision }),
+  z.strictObject({ archived: z.boolean(), revision }),
+])
+export const removal = z.strictObject({ confirm: z.literal(true), revision })
+export const inspection = z.discriminatedUnion('state', [
+  z.strictObject({
+    state: z.enum(['clean', 'dirty']),
+    refreshedAt: time,
+    root: text(1024),
+    branch: text(256).nullable(),
+    commit: z
+      .string()
+      .regex(/^[0-9a-f]{40}$/)
+      .nullable(),
+    summary: text(240).nullable(),
+    remote: remote.nullable(),
+    staged: z.int().nonnegative(),
+    modified: z.int().nonnegative(),
+    untracked: z.int().nonnegative(),
+  }),
+  z.strictObject({
+    state: z.enum([
+      'folder',
+      'unavailable',
+      'no-git',
+      'timeout',
+      'too-large',
+      'failed',
+      'restricted',
+      'busy',
+    ]),
+    refreshedAt: time,
+  }),
+])
+export type Project = z.infer<typeof project>
+export type Catalog = z.infer<typeof catalog>
+export type Inspection = z.infer<typeof inspection>
+export type ProjectInput = z.infer<typeof projectInput>
+export type Update = z.infer<typeof updateProject>
