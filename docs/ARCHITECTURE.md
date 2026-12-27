@@ -55,6 +55,7 @@ Except for minimal health, API callers must present the cookie and `X-Jarvis: 1`
 | POST projects/active | Supply revision and projectId, null for General |
 | POST projects/:id/remove | Supply revision and explicit confirm true. Registration metadata only. |
 | GET projects/:id/repository | Local status at this registered root, or bounded failure category. No path or command parameters. |
+| POST projects/:id/inspect | Read-only JSON query with registry revision and view. Only diff accepts a change handle and side. Only structure accepts an optional folder handle. |
 | GET and POST conversations | Recent-first active scope, create with provider mock, requestId and matching projectId (omitted for General) |
 | GET conversations/:id | Summary, ordered messages and turns |
 | POST conversations/:id/messages | Submit content with a requestId |
@@ -62,7 +63,9 @@ Except for minimal health, API callers must present the cookie and `X-Jarvis: 1`
 
 The root document includes the validated theme enum and motion boolean as HTML data attributes before CSS loads. No inline script, change to CSP or browser persistence is needed. [Design conventions](DESIGN_SYSTEM.md) cover navigation, labeled activity, presentation and reflow. The worker projects read-only [compatibility](milestones/M0.COMPAT.1.md) separately from diagnostic completeness. Unsupported installation, route veto and validation failure are closed categories. Exceptions, executable paths and raw RPC data stay out of the browser. For an unknown binary even version discovery is withheld.
 
-Project registration is the only browser flow that accepts a local directory. The server rejects nonlocal path syntax, roots, dot segments and symlinks or junctions. It opens the directory to verify access. Duplicate checks cover canonical Windows case and filesystem identity. Refresh checks the registered location again before inspection and discards stale observations. See [Git boundaries](milestones/M4.0.md#local-inspection) for unsupported layouts. A path is never a provider grant.
+Project registration is the only browser flow that accepts a local directory. The server rejects nonlocal path syntax, roots, dot segments and symlinks or junctions. It opens the directory to verify access. Duplicate checks cover canonical Windows case and filesystem identity. Refresh checks the registered location again before inspection and discards stale observations. A path is never a provider grant.
+
+The server owns a two-slot inspection coordinator. Registry mutations invalidate in-flight reads and directory handles. Overview, status, diff and history share one [Git isolation boundary](milestones/M4.1.md#git-isolation). Structure uses bounded directory metadata independently of Git. The React view remounts on project or revision change and ignores late completions. Browser contract modules initialize Zod in jitless mode before constructing schemas. No inspection payload enters SQLite, the WebSocket event stream or the provider layer.
 
 The active workspace is shared across tabs. Each registry mutation is conditional on the latest revision and publishes a projects.changed invalidation. The client rejects older snapshots, filters mismatched histories and clears the old conversation state on selection. Only the active scope can list, read, send or cancel a conversation. An obsolete subscription GET with X-Jarvis-Snapshot set to 1 can return JSON null. Direct out-of-scope reads return 404. Socket delivery checks current ownership before publication. Execution receives only the existing Mock input. Folder metadata and contents have no route to a provider.
 

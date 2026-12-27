@@ -25,7 +25,11 @@ Choose **Projects → Add project**. Paste the full path to a local directory yo
 
 Inspect a row to see its last local check. **Refresh** checks again without fetching. **Open project** sets the active workspace. Use **Project conversations** to start or resume a Mock chat. Use the workspace selector to switch projects or return to **General workspace**. Selection applies to this local installation across tabs. Project files and metadata stay out of the prompt.
 
-Archive hides associated conversations until restore. Removing a registration moves them to General and leaves all files in place. Check the confirmation carefully. See [inspection limits and recovery](docs/milestones/M4.0.md).
+In the details panel, **Changes** separates staged and working changes. Choose a diff explicitly. A local preview can reveal secrets, even with sensitive lines suppressed. **History** shows up to 20 commits and **Branches** shows local tips. **Structure** lists names, including in ordinary folders. Expand directories individually. Refresh the current section after edits. Nothing here stages, writes, fetches or invokes an agent.
+
+Use a conventional Git for Windows or Linux installation on PATH. JARVIS isolates Git settings and ignores submodule changes. Counts can differ from the terminal. If Git is unavailable, check [supported installations and inspection limits](docs/milestones/M4.1.md). Register only trusted local roots.
+
+Archive hides associated conversations until restore. Removing a registration moves them to General and leaves all files in place. Check the confirmation carefully. See [workspace recovery](docs/milestones/M4.0.md).
 
 ## Data and privacy
 

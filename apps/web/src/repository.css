@@ -1,0 +1,182 @@
+.repoNav {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 22px 0 12px;
+  border-bottom: 1px solid var(--edge);
+}
+.repoNav button {
+  border: 0;
+  background: none;
+  color: var(--hint);
+  border-radius: 6px 6px 0 0;
+  flex: 1 0 auto;
+  white-space: nowrap;
+  font-size: 13px;
+  padding: 6px;
+}
+.repoNav button[aria-pressed="true"] {
+  background: var(--hi);
+  color: var(--main);
+  box-shadow: inset 0 -3px var(--main);
+}
+.repoNav + .repository {
+  margin-top: 0;
+}
+.repoScroll {
+  max-height: clamp(370px, 58dvh, 700px);
+  overflow: auto;
+}
+.repoScroll :focus-visible {
+  outline-offset: -3px;
+}
+.repoList,
+.folderList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.repoScroll .repoNote {
+  display: block;
+  padding: 12px var(--pad);
+  color: var(--hint);
+  font-size: 13px;
+}
+.repoScroll .repoNote.warn {
+  color: var(--warn);
+}
+.repoList li {
+  padding: 14px var(--pad);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.repoList li + li,
+.repoNote + .repoList {
+  border-top: 1px solid var(--edge);
+}
+.repoList .line {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.folderList button svg,
+.repoList .line svg,
+.repoList .line code {
+  color: var(--main);
+}
+.folderList small {
+  color: var(--main);
+  margin-left: auto;
+}
+.repoList .line small:last-child {
+  margin-left: auto;
+}
+.changeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fileState {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  color: var(--hint);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.fileState span:first-child:not(:only-child) {
+  color: var(--good);
+}
+.changeRow button {
+  font-size: 12px;
+  gap: 4px;
+  padding-inline: 10px;
+}
+.changeRow button[aria-expanded="true"] {
+  color: var(--main);
+  border-color: var(--main);
+  background: var(--hi);
+}
+.changeRow .line {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+.repoList .patch {
+  background: var(--base);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  overflow: auto;
+  max-height: 340px;
+}
+.repoList .patch code {
+  display: block;
+  font:
+    13px / 1.6 ui-monospace,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 0 10px;
+}
+.patch .added {
+  color: var(--good);
+  background: color-mix(in srgb, var(--good) 8%, transparent);
+}
+.patch .deleted {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 7%, transparent);
+}
+.patch .context {
+  color: var(--main);
+  background: var(--hi);
+}
+.repoScroll:has(> .folderList) {
+  padding-block: 6px;
+}
+.folderList .folderList {
+  margin-left: 12px;
+  border-left: 1px solid var(--edge);
+}
+.folderList .line,
+.folderList button {
+  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: start;
+  text-align: left;
+  width: 100%;
+  padding-inline: 14px;
+  min-height: 36px;
+}
+.folderList button {
+  min-height: var(--tap);
+}
+.folderList .line {
+  padding-left: 40px;
+}
+.folderList bdi {
+  min-width: 0;
+  flex: 1;
+}
+@media (max-width: 420px) {
+  .repoNav button {
+    flex: 1 0 28%;
+    padding-inline: 5px;
+  }
+  .repoList li,
+  .repoScroll .repoNote {
+    padding-inline: 10px;
+  }
+  .changeRow button {
+    padding-inline: 6px;
+  }
+  .folderList .folderList {
+    margin-left: 8px;
+  }
+}

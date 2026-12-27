@@ -20,6 +20,7 @@ import {
 import * as c from '@jarvis/contracts'
 import { explain, request } from './client.ts'
 import { Stamp } from './ui.tsx'
+import { RepositoryViews } from './RepositoryViews.tsx'
 
 const labels = {
   busy: 'Inspection busy',
@@ -329,6 +330,9 @@ function Repository({
       {result && (
         <small className="block">
           Checked <Stamp iso={result.refreshedAt} /> · Read only
+          {'branch' in result && (
+            <span> · Isolated Git view excludes external settings and submodule changes.</span>
+          )}
         </small>
       )}
     </section>
@@ -346,7 +350,15 @@ export function Projects({ catalog, change, disabled }: Props) {
   const [error, report] = useState('')
   const [attempt, retry] = useState(0)
   const [completed, finish] = useState('')
-  const [observations, observe] = useState<Record<string, { path: string; result: c.Inspection }>>({})
+  const [observations, observe] = useState<
+    Record<string, { path: string; revision: number; result: c.Inspection }>
+  >({})
+  const { revision } = catalog
+  const previousActive = useRef(activeProjectId)
+  useLayoutEffect(() => {
+    if (activeProjectId && activeProjectId !== previousActive.current) choose(activeProjectId)
+    previousActive.current = activeProjectId
+  }, [activeProjectId])
   const detail = useRef<HTMLElement>(null)
   const add = useRef<HTMLButtonElement>(null)
   const term = query.trim().toLowerCase()
@@ -369,17 +381,19 @@ export function Projects({ catalog, change, disabled }: Props) {
     path = current?.path,
     archived = current?.archived
   const selected = key && key === activeProjectId
-  const check = [key, path, archived, attempt].join(':')
+  const check = [key, path, archived, revision, attempt].join(':')
   const [expanded, setExpanded] = useState(false)
   const recorded = (p: c.Project) =>
-    observations[p.id]?.path === p.path ? observations[p.id]?.result : undefined
+    observations[p.id]?.path === p.path && observations[p.id]?.revision === revision
+      ? observations[p.id]?.result
+      : undefined
   useEffect(() => {
     if (!key || !path || archived) return
     let stale = false
     async function read() {
       try {
         const result = await request(c.inspection, 'projects/' + key + '/repository', undefined, true)
-        if (!stale && key && path) observe((old) => ({ ...old, [key]: { path, result } }))
+        if (!stale && key && path) observe((old) => ({ ...old, [key]: { path, revision, result } }))
       } catch {
         if (!stale && key) {
           observe((old) => {
@@ -397,7 +411,7 @@ export function Projects({ catalog, change, disabled }: Props) {
     return () => {
       stale = true
     }
-  }, [key, path, archived, check])
+  }, [key, path, archived, check, revision])
   useEffect(() => {
     if (expanded && key && !document.activeElement?.closest('.projectFilters,.projectSearch'))
       detail.current?.focus()
@@ -624,21 +638,43 @@ export function Projects({ catalog, change, disabled }: Props) {
                 )}
               </div>
               {!archived && (
-                <Repository
-                  result={recorded(current)}
-                  refresh={() => {
-                    report('')
-                    retry((n) => n + 1)
-                  }}
-                  loading={completed !== check}
+                <RepositoryViews
+                  key={current.id + revision}
+                  scope={{ id: current.id, revision }}
                   disabled={disabled}
-                />
+                >
+                  <Repository
+                    result={recorded(current)}
+                    refresh={() => {
+                      report('')
+                      retry((n) => n + 1)
+                    }}
+                    loading={completed !== check}
+                    disabled={disabled}
+                  />
+                </RepositoryViews>
               )}
               <dl className="projectMeta">
                 <div>
                   <dt>Local folder</dt>
                   <dd>
                     <code>{current.path}</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Registered</dt>
+                  <dd>
+                    <Stamp iso={current.createdAt} />
+                  </dd>
+                </div>
+                <div>
+                  <dt>Last opened</dt>
+                  <dd>{current.lastOpenedAt ? <Stamp iso={current.lastOpenedAt} /> : 'Never'}</dd>
+                </div>
+                <div>
+                  <dt>Record updated</dt>
+                  <dd>
+                    <Stamp iso={current.updatedAt} />
                   </dd>
                 </div>
                 {current.remote && (

@@ -1,7 +1,5 @@
-import { z } from 'zod'
-
-// Keep the browser's no-eval policy, including during schema initialization.
-if (typeof window !== 'undefined') z.config({ jitless: true })
+import { z } from './schema.ts'
+export * from './repository.ts'
 
 export const id = z.uuid()
 const time = z.iso.datetime()

@@ -10,6 +10,7 @@ import { storage } from '../packages/database/index.ts'
 import { Registry, unknown } from '../packages/providers/index.ts'
 import { frontend } from './frontend.ts'
 import { projectFlow } from './project-browser.ts'
+import { advancedFlow } from './advanced-browser.ts'
 import type { Request } from 'playwright'
 
 let browser: Browser
@@ -615,5 +616,27 @@ test('M4-05 archive, restore, remove and verify files, history and native restri
 })
 test('M4-06 missing folder clears stale details and supports explicit refresh after recovery', async () => {
   await flow.moved()
+  assert.deepEqual(errors, [])
+})
+
+let advanced: ReturnType<typeof advancedFlow>
+test('M4-07 local excludes and distinct status counts in a project overview', async () => {
+  advanced = advancedFlow(page, root)
+  await advanced.overview()
+})
+test('M4-08 explicit inert staged and working previews, stale selection and refresh', async () => {
+  await advanced.diffs()
+})
+test('M4-09 inert history, current branch and keyboard-controlled lazy expansion', async () => {
+  await advanced.refs()
+})
+test('M4-10 responsive repository views in dark mode and narrow mobile navigation', async () => {
+  await advanced.responsive()
+})
+test('M4-11 delayed history cannot repopulate another preview or rapid workspace switch', async () => {
+  await advanced.delayed()
+})
+test('M4-12 unavailable folder, list truncation and recovery', async () => {
+  await advanced.limits()
   assert.deepEqual(errors, [])
 })

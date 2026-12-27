@@ -5,7 +5,7 @@ import { Conversations } from '@jarvis/core'
 import * as c from '@jarvis/contracts'
 import { gateway, Session, type Log } from './gateway.ts'
 import { directory } from './workspace.ts'
-import { inspect } from './repository.ts'
+import { Inspections } from './inspection.ts'
 
 export type Assets = Map<string, { content: string | Uint8Array; type: string }>
 function input<T>(schema: c.Schema<T>, body: unknown) {
@@ -126,7 +126,9 @@ export function application(options: {
   })
   app.get('/api/settings', async () => db.settings())
   app.patch('/api/settings', async (req) => db.save(input(c.preferences, req.body)))
+  const inspections = new Inspections(db)
   function changed(catalog: c.Catalog) {
+    inspections.invalidate()
     sockets.publish({ type: 'projects.changed', revision: catalog.revision })
     return catalog
   }
@@ -153,8 +155,16 @@ export function application(options: {
     const { revision } = input(c.removal, req.body)
     return changed(db.remove(input(c.params, req.params).id, revision))
   })
-  const inspections = new Set<Promise<c.Inspection>>()
-  app.get('/api/projects/:id/repository', async (req) => {
+  app.post('/api/projects/:id/inspect', async (req, reply) => {
+    const abort = new AbortController()
+    reply.raw.once('close', () => abort.abort())
+    return inspections.read(
+      input(c.params, req.params).id,
+      input(c.panelRequest, req.body),
+      abort.signal,
+    )
+  })
+  app.get('/api/projects/:id/repository', async (req, reply) => {
     const key = input(c.params, req.params).id
     // A preview may arrive just after a removal or archive. This branch
     // performs no filesystem operation and returns no prior metadata.
@@ -163,36 +173,9 @@ export function application(options: {
       !db.catalog().projects.some((p) => p.id === key && !p.archived)
     )
       return { state: 'unavailable', refreshedAt: new Date().toISOString() }
-    const { record, identity } = db.project(key)
-    if (record.archived) throw new c.Problem('NOT_FOUND')
-    if (inspections.size >= 2) return { state: 'busy', refreshedAt: new Date().toISOString() }
-    const roots = () =>
-      db
-        .catalog()
-        .projects.filter((p) => !p.archived)
-        .map((p) => ({
-          id: p.id,
-          path: p.path,
-          identity: db.project(p.id).identity,
-        }))
-    const allowed = roots()
-    const operation = inspect({ path: record.path, identity }, allowed)
-    inspections.add(operation)
-    try {
-      const result = await operation
-      // A favorite or workspace switch does not revoke directory access.
-      // If a root disappeared, discard even a successful worktree observation.
-      const current = roots()
-      if (
-        allowed.some(
-          (a) => !current.some((b) => b.id === a.id && b.path === a.path && b.identity === a.identity),
-        )
-      )
-        return { state: 'unavailable', refreshedAt: new Date().toISOString() }
-      return result
-    } finally {
-      inspections.delete(operation)
-    }
+    const abort = new AbortController()
+    reply.raw.once('close', () => abort.abort())
+    return inspections.read(key, undefined, abort.signal)
   })
   function scoped(params: unknown) {
     const key = input(c.params, params).id
@@ -218,7 +201,7 @@ export function application(options: {
   )
   app.addHook('preClose', async () => {
     healthy = false
-    await Promise.allSettled(inspections)
+    await inspections.close()
     await sockets.close()
   })
   app.addHook('onClose', async () => {

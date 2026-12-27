@@ -1,4 +1,5 @@
 @import "./projects.css";
+@import "./repository.css";
 /* Palette pairs follow the root color scheme, including live OS changes. */
 :root {
   color-scheme: dark;
