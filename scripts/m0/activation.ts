@@ -4,6 +4,7 @@ import { executionUsage } from './diagnostics.ts'
 import { model } from './experiment-policy.ts'
 import { isolationEvidence, observeProvider } from './experiment-preflight.ts'
 import { requestedDisables } from './native.ts'
+import { routePolicy } from './provider.ts'
 import { validate, type Rpc } from './rpc.ts'
 
 // Report only known categories. No raw identity, config, usage data or paths.
@@ -36,17 +37,20 @@ export function profileMonitor() {
   const tag = privateComparison()
   let first: { profile: string, identity: string } | undefined
   let drift = false
-  return async (client: Pick<Rpc, 'call'>, cwd: string, keys: string[]) => {
-    const { raw, standard, chatgpt, identity: account, requirements, selected: choice, rawUsage, settingsMatch, route } =
+  async function inspect(client: Pick<Rpc, 'call'>, cwd: string, keys: string[]) {
+    const { raw, config, standard, chatgpt, identity: account, requirements, selected: choice, rawUsage, settingsMatch, route } =
       await observeProvider(client, cwd, keys)
     const routing = account.workspaceRouting
     const owner = rawUsage === undefined ? undefined : usageAccount(rawUsage)
     const identity = tag(account)
     const controls = profileReport(raw)
-    const profile = tag([identity, owner, requirements, route, choice, controls, settingsMatch, standard, chatgpt])
+    const policy = routePolicy(config, requirements)
+    const profile = tag([identity, owner, policy, route, choice, controls, settingsMatch, standard, chatgpt])
     const sameIdentity = first && account.userId ? first.identity === identity : null
     const ownerConflict = !!(owner && routing && owner !== routing.chatgptAccountId)
-    drift ||= ownerConflict || (!!first && first.profile !== profile)
+    const pins = policy.config.config.forced_chatgpt_workspace_id
+    const excluded = routing && pins && !pins.includes(routing.chatgptAccountId)
+    drift ||= !!excluded || ownerConflict || (!!first && first.profile !== profile)
     const sameObservedProfile = !first || !account.userId ? null : !drift
     first ??= { profile, identity }
     return {
@@ -74,6 +78,14 @@ export function profileMonitor() {
       low: choice?.supportedReasoningEfforts.includes('low') ?? false,
       ordinaryCatalogTier: choice?.defaultServiceTier === null || choice?.defaultServiceTier === 'default',
       meterEvidence: executionUsage(rawUsage, model), authorized: false,
+    }
+  }
+  return async (...args: Parameters<typeof inspect>) => {
+    try { return await inspect(...args) }
+    catch (error) {
+      // A later successful read cannot bridge a gap in the evidence.
+      drift = true
+      throw error
     }
   }
 }

@@ -428,3 +428,25 @@ test('B.0 malformed discovery cannot leave the usage gate open', async t => {
   await assert.rejects(usage(rpc))
   assert.deepEqual(protectedReads(), ['model/list'])
 })
+
+test('B0-01 native facade vetoes a changed workspace set during refresh even when the user remains allowed', async t => {
+  const { open, responses, hold, protectedReads } = peer(t)
+  const rpc = open()
+  t.after(() => rpc.stop())
+  responses['config/read'] = { config: { model_provider: 'openai',
+    forced_chatgpt_workspace_id: [routing.chatgptAccountId, 'second'] }, origins: {} }
+  responses['account/read'] = { ...account, workspaceRouting: routing }
+  await rpc.initialize()
+  await authentication(rpc)
+  assert.ok(rpc.authorizationEpoch)
+  const finish = hold('config/read')
+  const refresh = rpc.call('config/read', { includeLayers: true })
+  assert.deepEqual((await restrictions(rpc)).map(r => r.status), ['rejected','rejected'])
+  finish({ result: { config: { model_provider: 'openai',
+    forced_chatgpt_workspace_id: [routing.chatgptAccountId, 'different'] }, origins: {} } })
+  await assert.rejects(refresh, { code: 'ROUTE_BLOCKED' })
+  assert.equal(rpc.authorizationEpoch, undefined)
+  await assert.rejects(rpc.call('config/read', { includeLayers: true }))
+  await restrictions(rpc)
+  assert.deepEqual(protectedReads(), [])
+})

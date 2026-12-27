@@ -21,6 +21,8 @@ The site is usable during discovery. Startup and manual refresh share one worker
 
 The [B.0 investigation](milestones/M0.3B.3B.0.md) adds private comparisons inside the existing diagnostic facade and restricted two-process inspection. Workspace routing, requirements and meter identity can veto consistency. They never provide a new authority. Only categories leave the inspection. No new browser field, permission or launch method exists.
 
+For [B0-01](milestones/M0.3B.3B.0.H1.md), the facade and inspection monitor share a private representation of validated routing policy. Membership lists are order independent. The monitor compares keyed tags over exact settings and relevant origin metadata. Only the facade validates the real launch and enforces the serialized wire policy. Matching observations cannot create a capability or identify a payer.
+
 The offline readiness drill exercises the existing separate replay registry with temporary synthetic data. There is no link from a website session, application SQLite row, configuration flag or inspection report to native approval. A future trusted broker would need an independently protected owner interface, evidence sources and durable state outside both the application database and any disposable guest. Its design needs a separate review.
 
 ## Storage and lifecycle

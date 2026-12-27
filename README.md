@@ -55,4 +55,4 @@ Tests need permission to create local child processes and bind loopback ports. B
 
 ## Project decisions
 
-[Stage A](docs/milestones/M0.3B.3A.md), [M1](docs/milestones/M1.md) and [M2.H1](docs/milestones/M2.md) are accepted for their respective scopes. Stage B remains blocked. M3 production Codex requires separate security and billing decisions. See [current state](docs/CURRENT_STATE.md), [design system](docs/DESIGN_SYSTEM.md), [provider strategy](docs/PROVIDER_STRATEGY.md), [vision](docs/VISION.md) and [roadmap](docs/ROADMAP.md).
+[Stage A](docs/milestones/M0.3B.3A.md), [M1](docs/milestones/M1.md) and [M2.H1](docs/milestones/M2.md) are accepted for their respective scopes. [Stage B.0.H1](docs/milestones/M0.3B.3B.0.H1.md) checks route continuity. A match cannot establish billing coverage. Stage B remains blocked. M3 production Codex requires separate security and billing decisions. See [current state](docs/CURRENT_STATE.md), [design system](docs/DESIGN_SYSTEM.md), [provider strategy](docs/PROVIDER_STRATEGY.md), [vision](docs/VISION.md) and [roadmap](docs/ROADMAP.md).

@@ -36,7 +36,7 @@ Account and routing probes use the same layer-aware classifier. STANDARD_OPENAI 
 
 ## Private verification before any live test
 
-Start with the [B.0 owner checklist](milestones/M0.3B.3B.0.md#owner-checklist). The following details supplement the [Stage A policy](milestones/M0.3B.3A.md#private-owner-checklist). A local timeout cannot guarantee that remote work or charging ended.
+Start with the [B.0.H1 billing gates and owner checklist](milestones/M0.3B.3B.0.H1.md#owner-checklist). The following details supplement the [Stage A policy](milestones/M0.3B.3A.md#private-owner-checklist). A local timeout cannot guarantee that remote work or charging ended.
 
 1. In the ordinary Codex client check the signed-in workspace, provider, selected profile and any launch overrides. Use the CLI status view where available. From the same shell and checkout run `pnpm probe:routing`. Compare categories and the filter report privately. Resolve differences with the environment owner. A matching category alone does not establish endpoint equality.
 2. Have the owner of any intermediary confirm its operator, intended upstream, authentication and billing arrangement. Ask whether the ordinary client and the filtered App Server use the same authorized route. Do not share URLs, headers, config files or credentials. If this cannot be established, keep execution blocked.

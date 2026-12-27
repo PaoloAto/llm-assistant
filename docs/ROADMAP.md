@@ -11,7 +11,8 @@ The owner approved separate application and native integration tracks. [M0.3B.3 
 | [M2](milestones/M2.md) | Validate the approved design including the shell, navigation, dashboard, components, typography, themes, responsive layout, settings, agent states and reduced motion. |
 | [M0.COMPAT.1](milestones/M0.COMPAT.1.md) | Accepted for version-bound read-only diagnostics. M2-02 closed. |
 | [M0.COMPAT.1.H1](milestones/M0.COMPAT.1.H1.md) | Independently accepted. COMPAT-01 closed. Stale evidence revokes diagnostic access. |
-| [M0.3B.3 Stage B.0](milestones/M0.3B.3B.0.md) | Current checkpoint pending independent review. Investigate workspace, subscription, meter, routing and containment. Rehearse single-use authorization, durable debits and protocol changes offline. No native grant or submission. |
+| [M0.3B.3 Stage B.0](milestones/M0.3B.3B.0.md) | Independently accepted for offline engineering. Rehearsed single-use authorization, durable debits and native protocol changes. Zero live submissions. |
+| [M0.3B.3 Stage B.0.H1](milestones/M0.3B.3B.0.H1.md) | Current checkpoint pending independent review. Detect changes to effective route policy across inspections. Resolve billing and seat evidence before considering isolation or issuer deployment. |
 | M0.3B.3 Stage B | Blocked pending independent acceptance of prerequisites and explicit owner approval. Limit the experiment to two submissions with the approved model, workspace, spend and tool controls. Verify durable single use, restart, resumption, exact recall, terminal completion, usage and cleanup. |
 | M3 | Separately review production integration. Detect supported Codex, show account, workspace, execution and billing status, select models and reasoning, persist provider thread identity, stream, cancel, resume, enforce permissions, monitor usage and recover from errors. Complete an authorized development task from the browser. |
 

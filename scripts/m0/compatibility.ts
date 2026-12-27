@@ -1,6 +1,6 @@
 import { createHmac, randomBytes } from 'node:crypto'
 import { z } from 'zod'
-import { configuration, describe, origins, requirementsSchema } from './provider.ts'
+import { configuration, describe, origins, requirementsSchema, routePolicy } from './provider.ts'
 import { RpcError, validate } from './rpc.ts'
 
 // SHA-256 of bin/codex.exe from each integrity-checked official Windows x64
@@ -81,16 +81,7 @@ export function checkRoute(raw: unknown, policy: unknown) {
     (url != null && !/^https:\/\/chatgpt\.com\/backend-api\/?$/.test(url)))
     throw new RpcError('ROUTE_BLOCKED')
 
-  // Retain only parsed data relevant to this route. Never cache full config
-  // layers, credentials, other provider definitions or caller-owned objects.
-  const { model_providers, ...settings } = config.config
-  const { modelProviders, ...rules } = requirements ?? {}
-  const selectedOrigins = Object.fromEntries(Object.entries(config.origins)
-    .filter(([key]) => key === 'model_provider' || key === 'chatgpt_base_url'))
-  return {
-    config: { config: settings, origins: selectedOrigins },
-    policy: { requirements: requirements && rules },
-  }
+  return routePolicy(config, requirements)
 }
 
 export function checkAccount(raw: unknown) {
