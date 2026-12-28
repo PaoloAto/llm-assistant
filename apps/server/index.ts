@@ -16,6 +16,11 @@ function input<T>(schema: c.Schema<T>, body: unknown) {
   return result.data
 }
 const codes = {
+  INVALID_WORK: 409,
+  STALE_WORK: 409,
+  DEPENDENCY_CYCLE: 409,
+  NEEDS_PROOF: 409,
+  WORK_LIMIT: 422,
   INVALID_RUN: 409,
   PREPARATION_LIMIT: 422,
   STALE_CONTEXT: 409,
@@ -138,6 +143,45 @@ export function application(options: {
   const inspections = new Inspections(db)
   const knowledge = new Knowledge(db, inspections)
   const skills = new Skills(db, knowledge, inspections)
+  app.post('/api/tasks', async (req, reply) => {
+    const body = input(c.workRequest, req.body)
+    if (body.project) {
+      const project = db.project(body.project)
+      if (project.record.archived && body.action !== 'read') throw new c.Problem('STALE_PROJECT')
+    }
+    if (body.action === 'read') return db.work.read(body)
+    if (body.action === 'verify' || (body.op.type === 'link' && body.op.note)) {
+      const note =
+        body.action === 'verify'
+          ? db.work.read({ action: 'read', project: body.project, id: body.id }).detail?.note
+          : body.op.type === 'link'
+            ? body.op.note
+            : null
+      const vault = db.vault()
+      if (!vault?.connected || !note) throw new c.Problem('STALE_CONTEXT')
+      const abort = new AbortController()
+      reply.raw.once('close', () => abort.abort())
+      await knowledge.run(
+        {
+          action: 'preview',
+          purpose: 'Validate task link',
+          project: body.project,
+          token: vault.token,
+          notes: [note],
+        },
+        abort.signal,
+      )
+      if (abort.signal.aborted) throw new c.Problem('UNAVAILABLE')
+      if (body.action === 'verify') {
+        if (body.revision !== db.work.revision(body.project ?? 'personal'))
+          throw new c.Problem('STALE_WORK')
+        return { id: body.id }
+      }
+    }
+    const result = db.work.change(body)
+    sockets.publish({ type: 'tasks.changed' })
+    return result
+  })
   app.post('/api/skills', async (req, reply) => {
     const abort = new AbortController()
     reply.raw.once('close', () => abort.abort())

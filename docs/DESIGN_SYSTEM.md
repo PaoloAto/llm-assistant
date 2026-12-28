@@ -1,5 +1,7 @@
 # JARVIS design system
 
+[Tasks](TASKS_ARCHITECTURE.md) uses status columns and a compact alternative list. On narrow screens lanes stack vertically. Cards open ordinary keyboard-accessible status actions. Server responses drive progress and movement. Review and assignment text distinguishes recorded claims from execution. Inline status and alert regions report saves, stale work and rejected changes.
+
 Skills uses a searchable library and a reading pane. At 900px and below, **Library** returns from the single detail pane. On narrow screens the seven navigation icons retain accessible names. Required fields, unavailable operations and real review states are visible in text. A focusable heading marks each transition, live regions announce pending work and alerts explain recovery. Previews are inert text with bounded scrolling and an explicit release action.
 
 The approved direction uses Precision Command Center (A) with the restrained reading column of Focus Workspace (B). One local shell serves six destinations. Keep the active task, mode and next action visible. Only link to working screens.

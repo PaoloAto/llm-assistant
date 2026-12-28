@@ -13,6 +13,7 @@ const key = text(32)
   .refine((k) => !(k in Object.prototype) && k !== 'prototype')
 const identifier = z.union([z.uuid(), z.string().regex(/^(SKILL|WORKFLOW)-\d{2}$/)])
 const ref = z.strictObject({ id: identifier, version: z.int().min(1).max(1000) })
+export const recipeRef = ref
 export type RecipeRef = z.infer<typeof ref>
 export const capability = z.enum([
   'Inference',

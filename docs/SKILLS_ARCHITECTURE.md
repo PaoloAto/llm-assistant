@@ -68,4 +68,4 @@ Schema 5 adds identity and favorite/archive flags in `recipes`, immutable JSON i
 
 On failure stop the server, preserve the failed store for diagnosis and restore the complete closed backup to a clean data location with the matching application revision. Restore Markdown separately if necessary. Never lower the schema number or open an upgraded store with an older build. Restoring loses subsequent changes.
 
-For future task integration, reference immutable editions and sanitized run IDs. A future provider adapter would need separate consent, scoped tools, isolation, quotas, cancellation, redacted events and its own idempotency and review policy. A rehearsal or exported packet confers no authority.
+[M7 tasks](TASKS_ARCHITECTURE.md) pin immutable editions and sanitized run IDs. Opening a pin preserves scope and edition. A task handoff opens Provider Handoff v1 and requires explicit input, selection and review. A future provider adapter would need separate consent, scoped tools, isolation, quotas, cancellation, redacted events and its own idempotency and review policy. A rehearsal or exported packet confers no authority.

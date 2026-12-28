@@ -377,7 +377,9 @@ test('v4 upgrade preserves records, seed is idempotent, crash recovery never res
   const settings = db.settings()
   await close()
   const sql = new DatabaseSync(file)
-  sql.exec('DROP TABLE rehearsals; DROP TABLE editions; DROP TABLE recipes; PRAGMA user_version=4')
+  sql.exec(
+    'DROP TABLE activity; DROP TABLE edges; DROP TABLE work; DROP TABLE rehearsals; DROP TABLE editions; DROP TABLE recipes; PRAGMA user_version=4',
+  )
   sql.close()
   const migrated = new Store(file)
   try {
@@ -425,7 +427,7 @@ test('failed validation rolls back schema migration', (t) => {
   new Store(file).close()
   const sql = new DatabaseSync(file)
   sql.exec(
-    'DROP TABLE rehearsals; DROP TABLE editions; DROP TABLE recipes; PRAGMA user_version=4; DELETE FROM settings',
+    'DROP TABLE activity; DROP TABLE edges; DROP TABLE work; DROP TABLE rehearsals; DROP TABLE editions; DROP TABLE recipes; PRAGMA user_version=4; DELETE FROM settings',
   )
   sql.close()
   assert.throws(() => new Store(file))

@@ -3,6 +3,7 @@ import {
   Box,
   BookOpen,
   Layers,
+  ListChecks,
   ChevronRight,
   CircleAlert,
   Cpu,
@@ -20,6 +21,7 @@ import { Overview, Providers, Settings } from './Pages.tsx'
 import { Projects } from './Projects.tsx'
 import { Knowledge } from './Knowledge.tsx'
 import { Skills } from './Skills.tsx'
+import { Tasks } from './Tasks.tsx'
 
 const pages = [
   ['overview', 'Overview', LayoutDashboard],
@@ -27,6 +29,7 @@ const pages = [
   ['projects', 'Projects', FolderKanban],
   ['knowledge', 'Knowledge', BookOpen],
   ['skills', 'Skills', Layers],
+  ['tasks', 'Tasks', ListChecks],
   ['providers', 'Providers', Cpu],
   ['settings', 'Settings', Settings2],
 ] as const
@@ -89,7 +92,12 @@ export function App() {
       }
     },
     select: (projectId: string | null) =>
-      void actions.project('projects/active', { projectId }).catch((e) => setError(explain(e))),
+      void actions
+        .project('projects/active', { projectId })
+        .then(() => {
+          if (location.hash.startsWith('#/tasks/')) location.hash = '#/tasks'
+        })
+        .catch((e) => setError(explain(e))),
     create: () =>
       action(async () => {
         const before = location.hash
@@ -278,6 +286,13 @@ export function Workspace({ data, page, selected, connected, busy, error, action
                 )}
                 {page === 'knowledge' && data.catalog && (
                   <Knowledge catalog={data.catalog} disabled={disabled} />
+                )}
+                {page === 'tasks' && data.catalog && (
+                  <Tasks
+                    key={location.hash + data.catalog.revision}
+                    catalog={data.catalog}
+                    disabled={disabled}
+                  />
                 )}
                 {page === 'skills' && data.catalog && (
                   <Skills catalog={data.catalog} disabled={disabled} />

@@ -119,7 +119,10 @@ type Tab = (typeof tabs)[number]
 export function Skills({ catalog, disabled }: { catalog: Catalog; disabled: boolean }) {
   const [data, set] = useState<SkillResponse>({})
   const [tab, setTab] = useState<Tab>('Skills')
-  const [selected, pick] = useState<RecipeRef>()
+  const [, , , pin, edition] = location.hash.split('/')
+  const [selected, pick] = useState<RecipeRef | undefined>(() =>
+    pin ? { id: pin, version: Number(edition) } : undefined,
+  )
   const [edit, change] = useState<{ spec: RecipeSpec; base?: RecipeRef }>()
   const [query, search] = useState('')
   const [category, filter] = useState('')

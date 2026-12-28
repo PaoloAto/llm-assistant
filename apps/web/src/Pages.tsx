@@ -12,6 +12,7 @@ import type { Providers as Catalog } from '@jarvis/contracts'
 import type { Actions } from './App.tsx'
 import type { Snapshot } from './client.ts'
 import { Core, Start, Threads } from './ui.tsx'
+import { WorkSummary } from './Tasks.tsx'
 
 type Context = { data: Snapshot; connected: boolean; disabled: boolean; actions: Actions; error: string }
 function Row({
@@ -124,6 +125,12 @@ export function Overview({ data, connected, disabled, actions, error }: Context)
           <Row icon={LockKeyhole} name="Native execution" tone="warn" value="Blocked" />
         </div>
       </section>
+      {data.catalog && (
+        <WorkSummary
+          key={data.catalog.activeProjectId ?? 'personal'}
+          project={data.catalog.activeProjectId}
+        />
+      )}
       <div className="grid">
         <section>
           <Heading title="Recent conversations" link="View all" path="conversations" />
@@ -134,7 +141,9 @@ export function Overview({ data, connected, disabled, actions, error }: Context)
         <section>
           <Heading title="Provider access" link="Details" path="providers" />
           <ProviderAccess items={data.providers} connected={connected} />
-          <a className="quiet" href="#/skills">Prepare an offline workflow <ArrowRight/></a>
+          <a className="quiet" href="#/skills">
+            Prepare an offline workflow <ArrowRight />
+          </a>
           <small className="fine">Planned providers are listed under Providers.</small>
         </section>
       </div>

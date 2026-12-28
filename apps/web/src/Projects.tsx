@@ -624,6 +624,7 @@ export function Projects({ catalog, change, disabled }: Props) {
                     <a className="quiet" href={'#/knowledge/' + key}>
                       Project knowledge
                     </a>
+                    <a className="quiet" href={'#/tasks/'+key}>Project tasks</a>
                     <a className="quiet" href={'#/skills/' + key}>
                       Project skills
                     </a>

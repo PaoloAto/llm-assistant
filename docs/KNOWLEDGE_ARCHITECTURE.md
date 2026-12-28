@@ -1,5 +1,7 @@
 # Knowledge storage and context
 
+[Task links](TASKS_ARCHITECTURE.md) retain a scoped note ID and revision only. Linking and explicit freshness checks call Knowledge preview. Changed, mismatched or unavailable links require rechecking and reselection. A task summary never exports a note. Select fresh context again in Skills for a portable handoff.
+
 The [M6 rehearsal engine](SKILLS_ARCHITECTURE.md) uses Knowledge preview and sealed export for explicitly selected sources, including review and final release. It cannot bypass provenance checks or call note mutations. Schema 5 retains source ID and revision digests in preparation summaries. The vault tables and file ownership rules introduced in schema 4 are unchanged.
 
 ## Owner setup and portability

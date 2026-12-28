@@ -3,7 +3,7 @@ import { existsSync, lstatSync, mkdirSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 
-export const version = 5
+export const version = 6
 export const initial = `
 CREATE TABLE settings (
  singleton INTEGER PRIMARY KEY CHECK(singleton=1),
@@ -61,12 +61,30 @@ export const vault = `CREATE TABLE vault(singleton INTEGER PRIMARY KEY CHECK(sin
 CREATE TABLE managed_notes(folder TEXT NOT NULL,name TEXT NOT NULL,PRIMARY KEY(folder,name)) STRICT;
 PRAGMA user_version=4;`
 
-const skills = `
+export const skills = `
 CREATE TABLE recipes(id TEXT PRIMARY KEY,builtin INTEGER NOT NULL CHECK(builtin IN (0,1)),favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1)),archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0,1))) STRICT;
 CREATE TABLE editions(id TEXT NOT NULL REFERENCES recipes(id), version INTEGER NOT NULL CHECK(version>0), spec TEXT NOT NULL, PRIMARY KEY(id,version)) STRICT;
 CREATE TABLE rehearsals(runId TEXT PRIMARY KEY,requestId TEXT UNIQUE NOT NULL,id TEXT NOT NULL,version INTEGER NOT NULL,summary TEXT NOT NULL,FOREIGN KEY(id,version) REFERENCES editions(id,version)) STRICT;
 PRAGMA user_version=5;`
 
+export const workSchema = `
+CREATE TABLE work(
+ id TEXT PRIMARY KEY, scope TEXT NOT NULL, milestone TEXT, doc TEXT NOT NULL, UNIQUE(scope,id),
+ FOREIGN KEY(scope,milestone) REFERENCES work(scope,id)
+) STRICT;
+CREATE INDEX membership ON work(scope,milestone);
+CREATE TABLE edges(
+ scope TEXT NOT NULL, item TEXT NOT NULL, blocker TEXT NOT NULL CHECK(item<>blocker), PRIMARY KEY(scope,item,blocker),
+ FOREIGN KEY(scope,item) REFERENCES work(scope,id), FOREIGN KEY(scope,blocker) REFERENCES work(scope,id)
+) STRICT;
+CREATE TABLE activity(
+ seq INTEGER PRIMARY KEY, scope TEXT NOT NULL, item TEXT NOT NULL, request TEXT UNIQUE NOT NULL,
+ at TEXT NOT NULL, label TEXT NOT NULL, proof TEXT, decision TEXT,
+ FOREIGN KEY(scope,item) REFERENCES work(scope,id)
+) STRICT;
+CREATE INDEX timeline ON activity(scope,seq);
+CREATE INDEX item_events ON activity(scope,item,seq);
+PRAGMA user_version=6;`
 function definition(db: DatabaseSync) {
   return JSON.stringify(
     db.prepare('SELECT type,name,sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY name').all(),
@@ -78,7 +96,14 @@ export function migrate(db: DatabaseSync) {
     db.exec(initial)
     const now = new Date().toISOString()
     db.prepare("INSERT INTO settings VALUES(1,'mock',1,?,?)").run(now, now)
-  } else if (current !== 1 && current !== 2 && current !== 3 && current !== 4 && current !== version)
+  } else if (
+    current !== 1 &&
+    current !== 2 &&
+    current !== 3 &&
+    current !== 4 &&
+    current !== 5 &&
+    current !== version
+  )
     throw Error('Unsupported storage')
   const reference = new DatabaseSync(':memory:')
   try {
@@ -94,16 +119,21 @@ export function migrate(db: DatabaseSync) {
       db.exec(projects)
     }
     reference.exec(projects)
-    if (current !== 4 && current !== version) {
+    if (current !== 4 && current !== 5 && current !== version) {
       if (definition(db) !== definition(reference)) throw Error('Invalid legacy storage')
       db.exec(vault)
     }
     reference.exec(vault)
-    if (current !== version) {
+    if (current !== 5 && current !== version) {
       if (definition(db) !== definition(reference)) throw Error('Invalid legacy storage')
       db.exec(skills)
     }
     reference.exec(skills)
+    if (current !== version) {
+      if (definition(db) !== definition(reference)) throw Error('Invalid legacy storage')
+      db.exec(workSchema)
+    }
+    reference.exec(workSchema)
     if (
       definition(db) !== definition(reference) ||
       db.prepare('PRAGMA integrity_check').get()?.integrity_check !== 'ok' ||

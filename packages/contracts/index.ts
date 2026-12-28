@@ -1,5 +1,6 @@
 import { z } from './schema.ts'
 export * from './repository.ts'
+export * from './work.ts'
 
 export const id = z.uuid()
 const time = z.iso.datetime()
@@ -114,6 +115,7 @@ export type Providers = z.infer<typeof providers>
 export const subscribe = z.strictObject({ type: z.literal('subscribe'), conversationId: id.nullable() })
 const associated = { conversationId: id, turnId: id, messageId: id }
 export const event = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('tasks.changed') }),
   z.strictObject({ type: z.literal('projects.changed'), revision: z.int().nonnegative() }),
   z.strictObject({ type: z.literal('providers.changed') }),
   z.strictObject({ type: z.literal('subscribed'), conversationId: id.nullable() }),
@@ -148,6 +150,11 @@ export const fault = z.strictObject({
     'UNAVAILABLE',
     'STALE_CONTEXT',
     'INVALID_RUN',
+    'INVALID_WORK',
+    'STALE_WORK',
+    'DEPENDENCY_CYCLE',
+    'NEEDS_PROOF',
+    'WORK_LIMIT',
     'PREPARATION_LIMIT',
     'INELIGIBLE_SOURCE',
     'VAULT_CONFLICT',

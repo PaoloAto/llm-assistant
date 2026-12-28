@@ -1,5 +1,7 @@
 # Provider strategy
 
+M7 assignments, task statuses and reviewer names are owner-entered planning metadata. Choosing Codex, Antigravity or Claude never selects an account, changes routing, verifies eligibility, issues a grant or starts work. Manual transfer remains outside the app.
+
 [Offline preparation](SKILLS_ARCHITECTURE.md) has no provider adapter. The intended recipient in a handoff is descriptive. A declaration, completed review, clipboard action or download cannot issue a grant, validate routing, establish a payer or authorize Stage B or M3.
 
 [Knowledge](KNOWLEDGE_ARCHITECTURE.md) has no provider dependency. A local export grants no permission to submit a prompt. A future adapter needs independent authorization, provider-specific limits and explicit transfer consent.

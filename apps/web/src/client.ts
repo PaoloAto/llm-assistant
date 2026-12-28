@@ -14,7 +14,9 @@ export async function request<T>(schema: c.Schema<T>, path: string, body?: unkno
         : 'POST'
       : 'GET',
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(path === 'skills' ? 30000 : path === 'knowledge' ? 22000 : 8000),
+    signal: AbortSignal.timeout(
+      path === 'skills' || path === 'tasks' ? 30000 : path === 'knowledge' ? 22000 : 8000,
+    ),
   })
   const data = await response.json()
   if (!response.ok) throw new c.Problem(c.fault.parse(data).error)
@@ -188,6 +190,10 @@ export function useWorkspace(key: string | null) {
         if (!current()) return
         try {
           const change = c.event.parse(JSON.parse(data))
+          if (change.type === 'tasks.changed') {
+            window.dispatchEvent(new Event('workchange'))
+            return
+          }
           if (change.type === 'projects.changed') {
             revision.current = Math.max(revision.current, change.revision)
             snapshot = null

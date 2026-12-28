@@ -32,8 +32,8 @@ function legacy(file: string, broken = false) {
   db.close()
   return id
 }
-test('fresh schema is v5 with an empty general workspace', (t) => {
-  assert.equal(version, 5)
+test('fresh schema is v6 with an empty general workspace', (t) => {
+  assert.equal(version, 6)
   const db = new Store(fixture(t))
   assert.deepEqual(db.catalog(), { activeProjectId: null, revision: 0, projects: [] })
   db.close()

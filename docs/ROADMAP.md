@@ -24,14 +24,14 @@ The owner approved separate application and native integration tracks. [M0.3B.3 
 | [M4.1](milestones/M4.1.md) | Functionally accepted with the Linux audit limitation recorded in M5. Preserve M4-AUD-01 and M4-AUD-02 fixes, local changes, explicit diff previews, local branches, bounded history, directory expansion and stale-result rejection. |
 | [M5](milestones/M5.md) | Functional scope accepted. Local Markdown vault, search, editing, project memory and portable handoffs. |
 | [M5.H1](milestones/M5.H1.md) | Independently accepted for declared scope conflicts and final context freshness. |
-| [M6](milestones/M6.md) | Delivered for independent review. Eight versioned skills, four reviewed workflows, custom definitions, favorites, offline rehearsal, explicit release and sanitized history. |
-| M7 | Pending acceptance and separate authorization. Verify tasks, Kanban, milestones, dependencies, assignments, acceptance criteria, progress, reports and review evidence across restarts. |
+| [M6](milestones/M6.md) | Independently accepted. Eight versioned skills, four reviewed workflows, custom definitions, favorites, offline rehearsal, explicit release and sanitized history. |
+| [M7](milestones/M7.md) | Delivered for independent review. Scoped Kanban, task dependencies, milestone gates, immutable recipe pins, owner-reported evidence, decisions and progress persist across restarts. |
 
 ## V1.0 · Multi-agent development platform
 
 | Stage | Objective and acceptance |
 | --- | --- |
-| M8 | Verify supported Antigravity and Gemini access with Google AI Pro where eligible, installation, terms, authentication, quotas, event translation, tool denials, completion and provider switching. |
+| M8 | Requires M7 acceptance and separate approval. Verify supported Antigravity and Gemini access with Google AI Pro where eligible, installation, terms, authentication, quotas, event translation, tool denials, completion and provider switching. |
 | M9 | Demonstrate isolated worktrees, queueing, project restrictions, context transfer, independent audits, bounded corrections and conflict avoidance. |
 | M10 | Validate scheduled and event-driven runs, briefings, time zones, missed and duplicate runs, history, approvals, notifications, retry policy, failure reporting and execution budgets on the local host. |
 | M11 | Exercise crash recovery, backups, restoration, reconnects and interrupted work. Require redaction, compatibility diagnostics, permission and performance tests, end-to-end checks and release instructions. |

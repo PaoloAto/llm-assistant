@@ -23,6 +23,7 @@ import {
 } from '@jarvis/contracts'
 import { migrate } from './schema.ts'
 import { Recipes } from './recipes.ts'
+import { Work } from './work.ts'
 export { storage, version } from './schema.ts'
 
 const now = () => new Date().toISOString()
@@ -31,16 +32,19 @@ const turnColumns = 'id,conversationId,provider,status,startedAt,endedAt,reason'
 export class Store {
   private db: DatabaseSync
   readonly recipes: Recipes
+  readonly work: Work
   readonly migrated: boolean
   constructor(file: string) {
     this.db = new DatabaseSync(file)
     this.recipes = new Recipes(this.db, (fn) => this.atomic(fn))
+    this.work = new Work(this.db, this.recipes, (fn) => this.atomic(fn))
     try {
       // Keep the write lock between transactions. A second server cannot recover a live turn.
       this.db.exec('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF; PRAGMA locking_mode=EXCLUSIVE')
       this.migrated = this.atomic(() => {
         const created = migrate(this.db)
         this.recipes.recover()
+        this.work.validate()
         this.vault()
         this.settings()
         this.catalog()

@@ -13,6 +13,7 @@ import { projectFlow } from './project-browser.ts'
 import { integrityFlow, vaultFlow } from './knowledge-browser.ts'
 import { advancedFlow } from './advanced-browser.ts'
 import { skillsFlow, skillsRestored } from './skills-browser.ts'
+import { taskFlow, taskRestored } from './task-browser.ts'
 import type { Request } from 'playwright'
 
 let browser: Browser
@@ -662,4 +663,12 @@ test('M6 restart restores definitions and interrupts pending review', async () =
   await server.app.close()
   await launch()
   await skillsRestored(page)
+})
+test('M7 scoped work, dependency blocks, stale tab, evidence, review and milestone acceptance', () =>
+  taskFlow(page, root))
+test('M7 restart preserves reviews, task scope and planning-only assignment', async () => {
+  await page.goto('about:blank')
+  await server.app.close()
+  await launch()
+  await taskRestored(page)
 })

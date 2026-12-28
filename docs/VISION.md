@@ -1,6 +1,6 @@
 # JARVIS vision
 
-[Skills](SKILLS_ARCHITECTURE.md) make the manual development loop reusable. Prepare a brief locally, review evidence, transfer it explicitly and bring back actual findings for correction. The M6 candidate stops before task tracking, automation or provider execution.
+[Skills](SKILLS_ARCHITECTURE.md) make the manual development loop reusable. Prepare a brief locally, review evidence, transfer it explicitly and bring back actual findings for correction. Accepted M6 preparation feeds the [M7 task workspace](TASKS_ARCHITECTURE.md) through explicit links. Owners track actual work and review decisions. Automation and provider execution remain separate future capabilities.
 
 The [M5 candidate](milestones/M5.md) keeps personal knowledge and project memory in portable Markdown. The owner chooses each source and decides where to take a handoff.
 

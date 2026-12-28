@@ -2,9 +2,13 @@
 
 JARVIS is a single-user development command center in progress. The local website offers **project workspaces**, **local Git status**, **simulated conversations** and **read-only Codex diagnostics**. It does not send messages to an AI model, execute commands from chat or grant native access.
 
+## Tasks and milestones
+
+Stop JARVIS and back up the complete application data directory and vault separately before the first schema 6 launch. Run `pnpm dev`, open **Tasks**, select a project or Personal and choose **New milestone** or **New task**. Open a card to record dependencies, link a pinned recipe, change status and review evidence. Assignments never dispatch work. [Owner guide](docs/TASKS_ARCHITECTURE.md) · [M7 review candidate](docs/milestones/M7.md).
+
 ## Offline skills and workflows
 
-Before the first schema 5 launch, stop JARVIS and back up the application data directory and vault separately. Run `pnpm dev`, then open **Skills**. Choose Project Onboarding, select a project, enter a purpose and optionally select notes. Prepare and review each step before explicitly copying or downloading Markdown. Use **Duplicate** to customize a skill. [Owner guide and catalog](docs/SKILLS_ARCHITECTURE.md) · [M6 review candidate](docs/milestones/M6.md).
+Run `pnpm dev`, then open **Skills**. Choose Project Onboarding, select a project, enter a purpose and optionally select notes. Prepare and review each step before explicitly copying or downloading Markdown. Use **Duplicate** to customize a skill. [Owner guide and catalog](docs/SKILLS_ARCHITECTURE.md) · [accepted M6 delivery](docs/milestones/M6.md).
 
 ## Knowledge
 
