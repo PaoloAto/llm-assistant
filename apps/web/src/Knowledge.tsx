@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { BookOpen, RefreshCw, Plus, Search } from 'lucide-react'
 import {
+  eligible,
   knowledgeResult,
   outlines,
   type Catalog,
@@ -10,6 +11,26 @@ import {
 import { request, explain } from './client.ts'
 import { Stamp } from './ui.tsx'
 
+function scopeNotice(hit: KnowledgeHit, detail = false) {
+  switch (hit.provenance) {
+    case 'foreign-project':
+      return detail
+        ? 'Scope mismatch. This note declares a different project. Review its project property in Obsidian before adding it to context.'
+        : 'Scope mismatch'
+    case 'foreign-personal':
+      return detail
+        ? 'Scope mismatch. This note declares Personal in a project folder. Review its project property in Obsidian before adding it to context.'
+        : 'Scope mismatch'
+    case 'unsupported':
+      return detail
+        ? 'Unsupported metadata. Review the properties in Obsidian before adding this note to context.'
+        : 'Unsupported metadata'
+    case 'undeclared':
+      return 'No declared scope'
+    default:
+      return ''
+  }
+}
 const call = (body: object) => request(knowledgeResult, 'knowledge', body)
 const bodyOf = (s: string) => s.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '')
 const categories = Object.keys(outlines).map((k) => <option key={k}>{k}</option>)
@@ -62,6 +83,7 @@ export function Knowledge({ catalog, disabled }: { catalog: Catalog; disabled: b
   const [packet, setPacket] = useState<KnowledgeResult['packet']>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [contextError, setContextError] = useState('')
   const reader = useRef<HTMLHeadingElement>(null)
   const scope = { token: vault?.token, project }
   const chosen = catalog.projects.find((p) => p.id === project)
@@ -75,6 +97,7 @@ export function Knowledge({ catalog, disabled }: { catalog: Catalog; disabled: b
   async function run(task: () => Promise<void>) {
     setBusy(true)
     setError('')
+    setContextError('')
     try {
       await task()
     } catch (e) {
@@ -160,16 +183,38 @@ export function Knowledge({ catalog, disabled }: { catalog: Catalog; disabled: b
   }
   function context(exporting = false) {
     void run(async () => {
-      const result = await call({
-        ...scope,
-        purpose,
-        notes: sources.map(({ id, revision }) => ({ id, revision })),
-        ...(exporting
-          ? { action: 'export', at: packet?.at, seal: packet?.seal }
-          : { action: 'preview' }),
-      })
-      if (result.packet && exporting) download(result.packet.markdown)
-      setPacket(result.packet)
+      setPacket(undefined)
+      try {
+        const result = await call({
+          ...scope,
+          purpose,
+          notes: sources.map(({ id, revision }) => ({ id, revision })),
+          ...(exporting
+            ? { action: 'export', at: packet?.at, seal: packet?.seal }
+            : { action: 'preview' }),
+        })
+        if (result.packet && exporting) download(result.packet.markdown)
+        setPacket(result.packet)
+      } catch (e) {
+        const code = e instanceof Error ? e.message : ''
+        const reason =
+          code === 'STALE_CONTEXT'
+            ? 'Repository evidence changed or could not be confirmed.'
+            : code === 'INELIGIBLE_SOURCE'
+              ? 'A source has conflicting or unsupported properties. Remove it before previewing again.'
+              : code === 'NOTE_CONFLICT'
+                ? 'A source changed or is missing. Remove it and select the current revision.'
+                : code === 'VAULT_LIMIT'
+                  ? 'Reduce the selection to fit the size limit.'
+                  : code === 'VAULT_CONFLICT'
+                    ? 'The vault connection changed. Reload the workspace.'
+                    : explain(e)
+        setContextError(
+          (exporting ? 'Preview expired. ' : 'Context unavailable. ') +
+            reason +
+            ' Review the sources and preview again before exporting.',
+        )
+      }
     })
   }
   return (
@@ -350,6 +395,7 @@ export function Knowledge({ catalog, disabled }: { catalog: Catalog; disabled: b
                         <small>
                           {h.category} · <Stamp iso={new Date(h.updated).toISOString()} />
                         </small>
+                        {scopeNotice(h) && <b className={eligible(h) ? '' : 'warn'}>{scopeNotice(h)}</b>}
                         <span>{h.excerpt}</span>
                       </button>
                     ))}
@@ -454,6 +500,11 @@ export function Knowledge({ catalog, disabled }: { catalog: Catalog; disabled: b
                         <p>
                           {note.category} · {note.tags} · {note.archived ? 'Archived' : note.warning}
                         </p>
+                        {scopeNotice(note) && (
+                          <p role="status" className={eligible(note) ? '' : 'warn'}>
+                            {scopeNotice(note, true)}
+                          </p>
+                        )}
                         <div className="kbar">
                           <button type="button" onClick={browse}>
                             Back to list
@@ -488,7 +539,7 @@ export function Knowledge({ catalog, disabled }: { catalog: Catalog; disabled: b
                                     : [...sources, note],
                                 )
                               }}
-                              disabled={!selected && sources.length >= 20}
+                              disabled={!selected && (!eligible(note) || sources.length >= 20)}
                             >
                               {selected ? 'Remove from context' : 'Add to context'}
                             </button>
@@ -508,7 +559,7 @@ export function Knowledge({ catalog, disabled }: { catalog: Catalog; disabled: b
                         <details>
                           <summary>Source and revision</summary>
                           <p>
-                            {chosen?.name || 'Personal'} · {note.origin} · Unverified
+                            Folder · {chosen?.name || 'Personal'} · {note.origin} · Unverified
                           </p>
                           <p>Commit {note.commit || 'unavailable'}</p>
                           <code>{note.revision}</code>
@@ -572,7 +623,7 @@ export function Knowledge({ catalog, disabled }: { catalog: Catalog; disabled: b
                     {sources.map((s) => (
                       <div key={s.id} className="kbar">
                         <strong>{s.title}</strong>
-                        {s.warning}
+                        {s.warning} {scopeNotice(s)}
                         <button
                           type="button"
                           onClick={() => {
@@ -603,6 +654,7 @@ export function Knowledge({ catalog, disabled }: { catalog: Catalog; disabled: b
                         Clear selection
                       </button>
                     </div>
+                    {contextError && <p role="alert">{contextError}</p>}
                     {packet && (
                       <>
                         <pre>{packet.markdown}</pre>

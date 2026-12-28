@@ -22,7 +22,8 @@ The owner approved separate application and native integration tracks. [M0.3B.3 
 | --- | --- |
 | [M4.0](milestones/M4.0.md) | Independently accepted for functional scope. Register local roots, inspect read-only Git status and restore the active workspace and project-specific Mock histories. |
 | [M4.1](milestones/M4.1.md) | Functionally accepted with the Linux audit limitation recorded in M5. Preserve M4-AUD-01 and M4-AUD-02 fixes, local changes, explicit diff previews, local branches, bounded history, directory expansion and stale-result rejection. |
-| [M5](milestones/M5.md) | Candidate awaiting independent review. Mandatory acceptance requires a working local Obsidian Markdown vault without paid services. Generate traceable Markdown knowledge, decisions and handoffs. Verify indexing, search, editing, context assembly and staleness detection. |
+| [M5](milestones/M5.md) | Functional scope accepted. Local Markdown vault, search, editing, project memory and portable handoffs. |
+| [M5.H1](milestones/M5.H1.md) | Awaiting independent review of declared scope conflicts and final context freshness. M6 requires separate authorization after acceptance. |
 | M6 | Validate versioned skills, inputs, permission declarations, favorites, execution history and quick access with onboarding, planning, implementation, audit, fixing, testing, handoff and refresh workflows. |
 | M7 | Verify tasks, Kanban, milestones, dependencies, assignments, acceptance criteria, progress, reports and review evidence across restarts. |
 

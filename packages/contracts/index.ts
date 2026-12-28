@@ -145,6 +145,8 @@ export const fault = z.strictObject({
     'DUPLICATE',
     'BUSY',
     'UNAVAILABLE',
+    'STALE_CONTEXT',
+    'INELIGIBLE_SOURCE',
     'VAULT_CONFLICT',
     'NOTE_CONFLICT',
     'VAULT_LIMIT',

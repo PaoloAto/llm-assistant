@@ -88,7 +88,17 @@ export const knowledgeRequest = z.discriminatedUnion('action', [
 ])
 export type KnowledgeRequest = z.infer<typeof knowledgeRequest>
 const link = z.strictObject({ title: z.string(), id: digest })
+const provenance = z.enum([
+  'project',
+  'personal',
+  'undeclared',
+  'foreign-project',
+  'foreign-personal',
+  'unsupported',
+])
+export type Provenance = z.infer<typeof provenance>
 const hit = ref.extend({
+  provenance,
   title: z.string(),
   category: z.string(),
   tags: z.string(),
@@ -120,3 +130,9 @@ export const knowledgeResult = z.strictObject({
 })
 export type KnowledgeResult = z.infer<typeof knowledgeResult>
 export type KnowledgeHit = z.infer<typeof hit>
+export function eligible(hit: Pick<KnowledgeHit, 'archived' | 'provenance'>) {
+  return (
+    !hit.archived &&
+    (hit.provenance === 'project' || hit.provenance === 'personal' || hit.provenance === 'undeclared')
+  )
+}

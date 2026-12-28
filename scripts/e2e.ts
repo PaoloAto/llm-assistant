@@ -10,7 +10,7 @@ import { storage } from '../packages/database/index.ts'
 import { Registry, unknown } from '../packages/providers/index.ts'
 import { frontend } from './frontend.ts'
 import { projectFlow } from './project-browser.ts'
-import { vaultFlow } from './knowledge-browser.ts'
+import { integrityFlow, vaultFlow } from './knowledge-browser.ts'
 import { advancedFlow } from './advanced-browser.ts'
 import type { Request } from 'playwright'
 
@@ -649,4 +649,7 @@ test('M5-04 restart restores vault, conflict retains draft and disconnect preser
   await server.app.close()
   await launch()
   await vaultFlow(page, root).restore()
+})
+test('M5.H1 mismatch blocks selection, stale preview cannot download, explicit rebuild recovers', async () => {
+  await integrityFlow(page, root)
 })

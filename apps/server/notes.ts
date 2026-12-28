@@ -1,4 +1,10 @@
-import { outlines, type KnowledgeHit, type KnowledgeRequest } from '@jarvis/contracts'
+import {
+  id,
+  outlines,
+  type Provenance,
+  type KnowledgeHit,
+  type KnowledgeRequest,
+} from '@jarvis/contracts'
 import { hash, limit, type FileNote } from './vault.ts'
 
 type Creation = Extract<KnowledgeRequest, { action: 'create' }>
@@ -23,7 +29,8 @@ export function draft(req: Creation, commit: string) {
 // Parse an intentionally small, line-oriented property subset. No YAML execution or expansion.
 function metadata(text: string) {
   const fields = new Map<string, string>()
-  const match = /^\uFEFF?---\r?\n/.exec(text)
+  const match = /^\uFEFF?---[ \t]*\r?\n/.exec(text)
+  let declared: string | null | undefined
   let malformed = false
   if (match) {
     const end = /^---\r?$/m.exec(text.slice(match[0].length, 4104))
@@ -37,6 +44,7 @@ function metadata(text: string) {
           continue
         }
         let value = String(pair[2]).trim()
+        const personal = value === 'null'
         if (value.startsWith('"')) {
           try {
             value = JSON.parse(value)
@@ -45,10 +53,27 @@ function metadata(text: string) {
           }
         }
         if (/[\r\n\0]/.test(value) || !value.isWellFormed()) malformed = true
-        fields.set(String(pair[1]), value)
+        const key = String(pair[1])
+        if (key.toLowerCase() === 'project') {
+          if (key !== 'project') malformed = true
+          else if (personal) declared = null
+          else if (id.safeParse(value).success) declared = value.toLowerCase()
+          else malformed = true
+        }
+        fields.set(key, value)
       }
   }
-  return { fields, malformed }
+  return { fields, malformed, declared }
+}
+function assess(
+  declared: string | null | undefined,
+  project: string | null,
+  malformed: boolean,
+): Provenance {
+  if (malformed) return 'unsupported'
+  if (declared === undefined) return 'undeclared'
+  if (declared === null) return project === null ? 'personal' : 'foreign-personal'
+  return declared === project ? 'project' : 'foreign-project'
 }
 const list = (value = '') =>
   value
@@ -57,8 +82,14 @@ const list = (value = '') =>
     .slice(0, 32)
     .map((x) => x.trim().replace(/^["']|["']$/g, ''))
     .filter(Boolean)
-export function describe(file: FileNote, scope: string, managed: boolean, head: string) {
-  const { fields, malformed } = metadata(file.content)
+export function describe(
+  file: FileNote,
+  scope: string,
+  managed: boolean,
+  head: string,
+  project: string | null = null,
+) {
+  const { fields, malformed, declared } = metadata(file.content)
   const base = file.name.slice(0, -3)
   const commit = fields.get('commit') || ''
   const category = fields.get('category') || 'Note'
@@ -73,6 +104,7 @@ export function describe(file: FileNote, scope: string, managed: boolean, head: 
         ? 'Possibly outdated'
         : 'Unverified'
   const hit: KnowledgeHit = {
+    provenance: assess(declared, project, malformed),
     id: hash(scope + '\0' + file.name),
     revision: file.revision,
     title: (fields.get('title') || base).slice(0, 180),
@@ -184,7 +216,14 @@ export function assemble(rows: Entry[], purpose: string, project: string, head: 
     // Quote every line as code so notes cannot insert export sections or live images.
     parts.push(
       '## Source ' + (i + 1) + '\n\n    ' + hit.title,
-      [hit.id, hit.revision, hit.commit || 'No recorded commit', hit.warning, 'Unverified'].join(' · '),
+      [
+        hit.id,
+        hit.revision,
+        hit.commit || 'No recorded commit',
+        hit.warning,
+        'Scope ' + hit.provenance,
+        'Unverified',
+      ].join(' · '),
       file.content
         .replace(/\r\n?/g, '\n')
         .split('\n')

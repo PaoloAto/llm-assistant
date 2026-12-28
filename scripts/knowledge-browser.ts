@@ -1,4 +1,5 @@
 import type { Page } from 'playwright'
+import { synthetic } from '../apps/server/project-fixture.ts'
 import assert from 'node:assert/strict'
 import { writeFileSync, readFileSync, readdirSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -115,4 +116,81 @@ export function vaultFlow(page: Page, root: string) {
       assert.ok(readFileSync(source(), 'utf8').includes('external'))
     },
   }
+}
+export async function integrityFlow(page: Page, root: string) {
+  const git = synthetic(root, 'freshness')
+  const api = async (path: string, body?: object) =>
+    page.evaluate(
+      async ({ path, body }) => {
+        const response = await fetch('/api/' + path, {
+          method: body ? 'POST' : 'GET',
+          headers: { 'x-jarvis': '1', 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+        if (!response.ok) throw Error(path + ' ' + response.status)
+        return response.json()
+      },
+      { path, body },
+    )
+  const catalog = await api('projects')
+  const registered = await api('projects', {
+    revision: catalog.revision,
+    fields: { name: 'Freshness', path: git.path },
+  })
+  const id = registered.projects.find((p: { name: string }) => p.name === 'Freshness').id
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const path = join(root, 'Vault')
+  await page.getByLabel('Vault directory').fill(path)
+  await button('Initialize or reconnect').click()
+  const folder = page.getByLabel('Knowledge folder')
+  await folder.selectOption(id)
+  await page.getByText('No matching notes.').waitFor()
+  await button('New note').click()
+  await page.getByLabel('Title', { exact: true }).fill('Stable handoff')
+  await page.getByRole('textbox', { name: 'Markdown', exact: true }).fill('Ready for review')
+  await button('Save note').click()
+  await page.getByRole('button', { name: 'Edit', exact: true, disabled: false }).waitFor()
+  const dir = join(path, 'JARVIS', 'Projects', id)
+  const file = join(dir, 'Personal.md')
+  const bytes = '---\nproject: null\n---\nPersonal material'
+  writeFileSync(file, bytes)
+  await button('Rebuild index').click()
+  const row = page.locator('.krow:enabled').filter({ hasText: 'Personal material' })
+  await row.getByText('Scope mismatch', { exact: true }).waitFor()
+  await row.focus()
+  assert.ok(await row.evaluate((el) => el === document.activeElement))
+  await page.keyboard.press('Enter')
+  await page
+    .locator('article')
+    .getByText(/declares Personal/)
+    .waitFor()
+  assert.ok(await button('Add to context').isDisabled())
+  assert.equal(readFileSync(file, 'utf8'), bytes)
+  await button('Back to list').click()
+  await page.locator('.krow strong').filter({ hasText: 'Stable handoff' }).click()
+  await button('Add to context').click()
+  await page.getByLabel('Purpose').fill('Check provenance')
+  const preview = button('Preview context')
+  await preview.click()
+  const download = page.getByRole('button', { name: /Export Markdown/ })
+  await download.waitFor()
+  const downloads: string[] = []
+  page.on('download', (item) => downloads.push(item.suggestedFilename()))
+  git.run('commit', '--allow-empty', '-qm', 'New revision')
+  await download.click()
+  await page
+    .getByRole('alert')
+    .filter({ hasText: /Preview expired/ })
+    .waitFor()
+  assert.equal(await download.count(), 0)
+  assert.equal(await page.getByLabel('Purpose').inputValue(), 'Check provenance')
+  assert.deepEqual(downloads, [])
+  await preview.click()
+  const head = git.run('rev-parse', 'HEAD')
+  await page.locator('.kcontext pre').getByText(new RegExp(head)).waitFor()
+  const next = page.waitForEvent('download')
+  await download.click()
+  assert.ok(readFileSync(await (await next).path(), 'utf8').includes(head))
+  assert.deepEqual(downloads, ['jarvis-context.md'])
+  return id
 }

@@ -47,8 +47,31 @@ A private exclusive sibling temporary file receives complete bytes and is synced
 
 To roll back, stop JARVIS, preserve the newer data and restore the complete pre-upgrade application directory alongside the older build. Never lower user_version by hand. Restore Markdown independently. Copies to new directory identities may require read-only access and fresh initialization elsewhere. Rebuilding the index never repairs or deletes Markdown.
 
+## Scope and recovery
+
+Read access still comes from the approved directory, registered project and vault. Write access still requires the managed ownership ledger. The strict note summary and detail contracts carry a separate provenance assessment. The server derives it from the physical scope and the untrusted flat properties on each read. It never follows a declared UUID to another directory.
+
+| Assessment | Meaning | Eligible for explicit context selection |
+| --- | --- | --- |
+| project | Declared UUID matches this project | Yes |
+| personal | Unquoted null in Personal | Yes |
+| undeclared | No project property | Yes, clearly marked as undeclared |
+| foreign-project | Another project UUID, or any project UUID in Personal | No |
+| foreign-personal | Explicit null in a project | No |
+| unsupported | Invalid or duplicate properties, unsupported declaration or malformed header | No |
+
+Archived notes are always excluded. Matching metadata never verifies authorship. A source from an archived or removed project still conflicts in another scope. Ordinary external Markdown can be read and selected without a declaration. Absence of a declaration cannot establish origin. Check the contents before exporting.
+
+For a conflict, keep a backup and compare the physical folder with the original note in Obsidian. If the file was copied by mistake, leave it out of the handoff and use the original in its own scope. Only after reviewing the entire content and deciding that it belongs in the destination, manually correct the single `project` property to the registered UUID from the project folder, or use `project: null` for Personal. Use a bare or JSON double-quoted UUID. Quoted null is invalid. Rebuild the index, remove obsolete selections, reopen the file, check its provenance and preview again. JARVIS never relocates the note or rewrites this declaration automatically.
+
 ## Handoff contract
 
 Preview returns a versioned Markdown document, exact byte count, timestamp and process-local seal. It includes scope and UUID when applicable, purpose, observed HEAD, titles, source IDs, revisions, recorded commits, warnings and indented untrusted content. No silent truncation occurs. Over-budget selections fail. The M4.1 inspector supplies repository observations. Commit drift means possibly outdated. Missing evidence never asserts freshness. Project export requires an available observation. A commit proves neither authorship nor review.
+
+For both preview and export, the server captures an authorized repository observation before scanning. It checks the scanned IDs, revisions, eligibility and uniqueness, then obtains a second observation through the same M4.1 inspector. Both must describe an ordinary folder, or both must agree on repository root, branch and commit. An unborn branch is distinct from a plain folder. Failure, restriction, timeout or a busy inspector makes the package unavailable. Personal requests require no Git observation. Each inspection retains the existing two-job ceiling and 6.8-second deadline.
+
+Before assembly the service checks the vault, registration token and project catalog, reopens each selected source and rechecks its revision and eligibility. It verifies the directory and application state again, including cancellation and shutdown. The seal binds the observed repository evidence and registered identity in addition to scope, purpose and package. A change in dirty file counts alone does not alter the recorded commit. Two observations cannot detect every intervening change or freeze Git and multiple independent files. Changes after a final read remain possible.
+
+A conflicting source returns HTTP 409 INELIGIBLE_SOURCE. Repository drift, unavailable evidence or an obsolete seal returns HTTP 409 STALE_CONTEXT. Existing note, project, vault and path errors still apply. The UI clears a failed preview, preserves the purpose and selection for review, and requires a new explicit preview and export. No rejected package is downloaded.
 
 Export reopens selected files and verifies the reconstructed package seal, rejecting deleted, changed, archived, duplicate, out-of-scope or unsupported sources. Changes require fresh selection or preview. Restart invalidates seals. The seal conveys no execution rights. Treat even a well-formed export as untrusted input. Future adapters must independently enforce consent, limits, permissions and billing.

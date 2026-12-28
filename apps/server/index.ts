@@ -15,6 +15,8 @@ function input<T>(schema: c.Schema<T>, body: unknown) {
   return result.data
 }
 const codes = {
+  STALE_CONTEXT:409,
+  INELIGIBLE_SOURCE:409,
   VAULT_CONFLICT: 409,
   NOTE_CONFLICT: 409,
   VAULT_LIMIT: 422,

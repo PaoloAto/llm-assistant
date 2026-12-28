@@ -1,10 +1,21 @@
 import { createHmac, randomBytes } from 'node:crypto'
-import { Problem, type KnowledgeRequest, type KnowledgeResult } from '@jarvis/contracts'
+import { eligible, Problem, type KnowledgeRequest, type KnowledgeResult } from '@jarvis/contracts'
 import type { Store } from '@jarvis/database'
 import type { Inspections } from './inspection.ts'
 import { connect, validate, folder, scan, writeNote, conflict, limit, readNote } from './vault.ts'
 import { verify } from './workspace.ts'
 import { describe, draft, assemble, search, detail } from './notes.ts'
+
+// Only observations carrying usable repository evidence may be compared.
+// A plain folder is distinct from an unborn Git branch or inspection failure.
+function evidence(value: Awaited<ReturnType<Inspections['read']>> | null) {
+  if (value === null) return 'personal'
+  if ('state' in value) {
+    if (value.state === 'folder') return 'folder'
+    if ('commit' in value) return JSON.stringify([value.root, value.branch, value.commit])
+  }
+  throw new Problem('STALE_CONTEXT')
+}
 
 export class Knowledge {
   private db: Store
@@ -12,17 +23,19 @@ export class Knowledge {
   private secret = randomBytes(32)
   private job?: Promise<KnowledgeResult>
   private stopped = false
+  private shutdown = new AbortController()
   constructor(db: Store, inspections: Inspections) {
     this.db = db
     this.inspections = inspections
   }
   async close() {
     this.stopped = true
+    this.shutdown.abort()
     await this.job?.catch(() => {})
   }
   async run(req: KnowledgeRequest, signal: AbortSignal) {
     if (this.job || this.stopped) throw new Problem('BUSY')
-    this.job = this.perform(req, signal)
+    this.job = this.perform(req, AbortSignal.any([signal, this.shutdown.signal]))
     try {
       return await this.job
     } catch (e) {
@@ -57,6 +70,8 @@ export class Knowledge {
     const guard = async () => {
       await validate(v)
       check()
+      const current = this.db.vault()
+      if (!current?.connected || current.token !== v.token) throw new Problem('VAULT_CONFLICT')
       if (this.db.catalog().revision !== catalog.revision) throw new Problem('STALE_PROJECT')
     }
     const dir = await folder(v, req.project, req.action === 'create')
@@ -67,7 +82,9 @@ export class Knowledge {
     await guard()
     const owner = JSON.stringify([v.managed?.identity, dir?.identity, req.project])
     const owned = v.managed ? this.db.owned(owner) : new Set<string>()
-    const rows = files.map((file) => describe(file, scope, owned.has(file.name), head))
+    const describeFile = (file: Parameters<typeof describe>[0]) =>
+      describe(file, scope, owned.has(file.name), head, req.project)
+    const rows = files.map(describeFile)
     const result = { vault: available, count: rows.length, skipped }
     if (req.action === 'search') return { ...result, ...search(rows, req) }
     if (!dir) throw conflict()
@@ -77,23 +94,24 @@ export class Knowledge {
       return row
     }
     if (req.action === 'preview' || req.action === 'export') {
-      if (
-        project &&
-        (!observation ||
-          !('state' in observation) ||
-          !['clean', 'dirty', 'folder'].includes(observation.state))
-      )
-        throw new Problem('PATH_UNAVAILABLE')
+      const initial = evidence(observation)
       const selected = req.notes.map((n) => find(n.id, n.revision))
-      if (
-        new Set(selected).size !== selected.length ||
-        selected.some((r) => r.hit.archived || r.hit.warning === 'Unsupported properties')
-      )
-        throw conflict()
-      for (const row of selected) {
-        await verify(dir)
-        if ((await readNote(dir, row.file.name)).revision !== row.hit.revision) throw conflict()
+      if (new Set(selected).size !== selected.length) throw conflict()
+      for (const { hit } of selected) if (!eligible(hit)) throw new Problem('INELIGIBLE_SOURCE')
+
+      // The scan can take seconds. Independently observe again before the last source reads.
+      if (project) {
+        const latest = await this.inspections.read(project.id, undefined, signal)
+        if (evidence(latest) !== initial) throw new Problem('STALE_CONTEXT')
       }
+      await guard()
+      for (const row of selected) {
+        check()
+        await verify(dir)
+        const fresh = describeFile(await readNote(dir, row.file.name))
+        if (fresh.hit.revision !== row.hit.revision || !eligible(fresh.hit)) throw conflict()
+      }
+      await verify(dir)
       await guard()
       const packet = assemble(
         selected,
@@ -103,9 +121,17 @@ export class Knowledge {
         req.action === 'preview' ? new Date().toISOString() : req.at,
       )
       const seal = createHmac('sha256', this.secret)
-        .update(JSON.stringify([scope, req.purpose, packet]))
+        .update(
+          JSON.stringify([
+            scope,
+            initial,
+            project && this.db.project(project.id).identity,
+            req.purpose,
+            packet,
+          ]),
+        )
         .digest('hex')
-      if (req.action === 'export' && req.seal !== seal) throw conflict()
+      if (req.action === 'export' && req.seal !== seal) throw new Problem('STALE_CONTEXT')
       return { ...result, packet: { ...packet, seal } }
     }
     if (req.action === 'open') return { ...result, note: detail(find(req.id), rows) }
@@ -118,11 +144,7 @@ export class Knowledge {
     if (req.action === 'create') content = draft(req, head)
     else if (req.action === 'archive') {
       content = old.replace(/^archived: false\r?$/m, 'archived: true' + (newline === '\r\n' ? '\r' : ''))
-      if (
-        content === old ||
-        !previous ||
-        !describe({ ...previous.file, content }, scope, true, head).hit.archived
-      )
+      if (content === old || !previous || !describeFile({ ...previous.file, content }).hit.archived)
         throw conflict()
     } else {
       const header = old.match(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/)?.[0]
@@ -140,7 +162,7 @@ export class Knowledge {
     const saved = await writeNote(dir, content, guard, previous?.file)
     await guard()
     if (!previous) this.db.track(owner, saved.name)
-    const next = describe(saved, scope, true, head)
+    const next = describe(saved, scope, true, head, req.project)
     const current = rows.filter((row) => row !== previous).concat(next)
     return { ...result, count: current.length, note: detail(next, current) }
   }
