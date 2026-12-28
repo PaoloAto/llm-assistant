@@ -12,6 +12,7 @@ import { frontend } from './frontend.ts'
 import { projectFlow } from './project-browser.ts'
 import { integrityFlow, vaultFlow } from './knowledge-browser.ts'
 import { advancedFlow } from './advanced-browser.ts'
+import { skillsFlow, skillsRestored } from './skills-browser.ts'
 import type { Request } from 'playwright'
 
 let browser: Browser
@@ -652,4 +653,13 @@ test('M5-04 restart restores vault, conflict retains draft and disconnect preser
 })
 test('M5.H1 mismatch blocks selection, stale preview cannot download, explicit rebuild recovers', async () => {
   await integrityFlow(page, root)
+})
+test('M6 library, context, review, stale export, versioned workflow and cancellation', async () => {
+  await skillsFlow(page, root)
+})
+test('M6 restart restores definitions and interrupts pending review', async () => {
+  await page.goto('about:blank')
+  await server.app.close()
+  await launch()
+  await skillsRestored(page)
 })

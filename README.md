@@ -2,11 +2,15 @@
 
 JARVIS is a single-user development command center in progress. The local website offers **project workspaces**, **local Git status**, **simulated conversations** and **read-only Codex diagnostics**. It does not send messages to an AI model, execute commands from chat or grant native access.
 
+## Offline skills and workflows
+
+Before the first schema 5 launch, stop JARVIS and back up the application data directory and vault separately. Run `pnpm dev`, then open **Skills**. Choose Project Onboarding, select a project, enter a purpose and optionally select notes. Prepare and review each step before explicitly copying or downloading Markdown. Use **Duplicate** to customize a skill. [Owner guide and catalog](docs/SKILLS_ARCHITECTURE.md) · [M6 review candidate](docs/milestones/M6.md).
+
 ## Knowledge
 
 If you see **Scope mismatch**, read the note and check its original project before sharing it. Follow the [recovery procedure](docs/KNOWLEDGE_ARCHITECTURE.md#scope-and-recovery). If a preview expires, review the sources, preview again and explicitly export.
 
-Before the first M5 launch, stop JARVIS and back up the application data directory and Markdown separately. Schema 4 upgrades existing stores in place. See [setup and recovery](docs/KNOWLEDGE_ARCHITECTURE.md) and the [M5.H1 review candidate](docs/milestones/M5.H1.md).
+See [setup and recovery](docs/KNOWLEDGE_ARCHITECTURE.md) and the [accepted M5.H1 checkpoint](docs/milestones/M5.H1.md).
 
 After startup, open Knowledge, enter an existing empty local folder and choose **Initialize or reconnect**. Use the same folder in Obsidian. Choose Personal or a registered project, create a note and save. After external edits use **Rebuild index**. Select sources with **Add to context**, enter a purpose and review the entire preview before downloading Markdown. Downloads can contain sensitive data.
 

@@ -111,6 +111,7 @@ const hit = ref.extend({
   warning: z.string(),
 })
 export const knowledgeResult = z.strictObject({
+  branch:z.string().nullable().optional(),
   vault: z.strictObject({ token: key, writable: z.boolean() }).nullable(),
   count: z.number().optional(),
   total: z.number().optional(),

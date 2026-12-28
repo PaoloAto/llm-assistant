@@ -3,7 +3,7 @@ import { existsSync, lstatSync, mkdirSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 
-export const version = 4
+export const version = 5
 export const initial = `
 CREATE TABLE settings (
  singleton INTEGER PRIMARY KEY CHECK(singleton=1),
@@ -57,9 +57,15 @@ ALTER TABLE settings ADD COLUMN revision INTEGER NOT NULL DEFAULT 0 CHECK(revisi
 PRAGMA user_version=3;
 `
 
-const vault = `CREATE TABLE vault(singleton INTEGER PRIMARY KEY CHECK(singleton=1), registration TEXT NOT NULL) STRICT;
+export const vault = `CREATE TABLE vault(singleton INTEGER PRIMARY KEY CHECK(singleton=1), registration TEXT NOT NULL) STRICT;
 CREATE TABLE managed_notes(folder TEXT NOT NULL,name TEXT NOT NULL,PRIMARY KEY(folder,name)) STRICT;
 PRAGMA user_version=4;`
+
+const skills = `
+CREATE TABLE recipes(id TEXT PRIMARY KEY,builtin INTEGER NOT NULL CHECK(builtin IN (0,1)),favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1)),archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0,1))) STRICT;
+CREATE TABLE editions(id TEXT NOT NULL REFERENCES recipes(id), version INTEGER NOT NULL CHECK(version>0), spec TEXT NOT NULL, PRIMARY KEY(id,version)) STRICT;
+CREATE TABLE rehearsals(runId TEXT PRIMARY KEY,requestId TEXT UNIQUE NOT NULL,id TEXT NOT NULL,version INTEGER NOT NULL,summary TEXT NOT NULL,FOREIGN KEY(id,version) REFERENCES editions(id,version)) STRICT;
+PRAGMA user_version=5;`
 
 function definition(db: DatabaseSync) {
   return JSON.stringify(
@@ -72,7 +78,7 @@ export function migrate(db: DatabaseSync) {
     db.exec(initial)
     const now = new Date().toISOString()
     db.prepare("INSERT INTO settings VALUES(1,'mock',1,?,?)").run(now, now)
-  } else if (current !== 1 && current !== 2 && current !== 3 && current !== version)
+  } else if (current !== 1 && current !== 2 && current !== 3 && current !== 4 && current !== version)
     throw Error('Unsupported storage')
   const reference = new DatabaseSync(':memory:')
   try {
@@ -83,16 +89,21 @@ export function migrate(db: DatabaseSync) {
       db.exec(personalize)
     }
     reference.exec(personalize)
-    if (current !== 3 && current !== version) {
+    if (current === 0 || current === 1 || current === 2) {
       if (definition(db) !== definition(reference)) throw Error('Invalid legacy storage')
       db.exec(projects)
     }
     reference.exec(projects)
-    if (current !== version) {
+    if (current !== 4 && current !== version) {
       if (definition(db) !== definition(reference)) throw Error('Invalid legacy storage')
       db.exec(vault)
     }
     reference.exec(vault)
+    if (current !== version) {
+      if (definition(db) !== definition(reference)) throw Error('Invalid legacy storage')
+      db.exec(skills)
+    }
+    reference.exec(skills)
     if (
       definition(db) !== definition(reference) ||
       db.prepare('PRAGMA integrity_check').get()?.integrity_check !== 'ok' ||

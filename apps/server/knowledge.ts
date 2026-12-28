@@ -132,7 +132,11 @@ export class Knowledge {
         )
         .digest('hex')
       if (req.action === 'export' && req.seal !== seal) throw new Problem('STALE_CONTEXT')
-      return { ...result, packet: { ...packet, seal } }
+      return {
+        ...result,
+        branch: observation && 'branch' in observation ? observation.branch : null,
+        packet: { ...packet, seal },
+      }
     }
     if (req.action === 'open') return { ...result, note: detail(find(req.id), rows) }
     if (!v.managed) throw new Problem('ACCESS_DENIED')

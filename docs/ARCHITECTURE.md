@@ -1,5 +1,7 @@
 # Local application architecture
 
+Schema 5 stores [versioned definitions and rehearsal summaries](SKILLS_ARCHITECTURE.md) in three additional tables. Authenticated POST `/api/skills` combines strict commands, immutable references, the existing Knowledge service and bounded project inspection. Only a process-local session can confirm or release prepared bytes. Skills have no connection to provider execution.
+
 ## Runtime and workspace
 
 One Node process on loopback owns Fastify, the WebSocket gateway and operational SQLite. Run from the checkout with [the startup guide](../README.md). The small JavaScript launcher checks Node before dynamically loading TypeScript. It asks Vite for an in-memory build and serves only those outputs. This avoids a second origin, filesystem routes and an exposed development server. There is no hot reload. Production compilation is a separate check.
@@ -29,7 +31,7 @@ The offline readiness drill exercises the existing separate replay registry with
 
 Version 4 validates schema 3 and adds the vault registration and managed filename records inside the startup transaction. [Knowledge architecture](KNOWLEDGE_ARCHITECTURE.md) covers the authenticated POST /api/knowledge route, ephemeral index, metadata and publication protocol.
 
-Use the single Node 24 SQLite stack already used for M0, with separate files and connections. Seven tables, four migrations and explicit prepared statements keep the transaction boundaries visible. No ORM, separate driver or generated migration tool is needed for this schema. Re-evaluate Drizzle as the data model grows. Node 24.11 still labels this API experimental.
+Use the single Node 24 SQLite stack already used for M0, with separate files and connections. Ten tables, five schema versions and explicit prepared statements keep the transaction boundaries visible. No ORM, separate driver or generated migration tool is needed for this schema. Re-evaluate Drizzle as the data model grows. Node 24.11 still labels this API experimental.
 
 - Version 1 uses STRICT tables. Settings is a singleton. Conversations and turns store a provider and unique request IDs. A turn references its conversation. Each ordered message belongs to the matching attempt and conversation. UUIDs are generated locally. Times use UTC ISO strings. No native thread exists to map in M1.
 - Version 2 adds theme, reduced-motion and sidebar columns with CHECK constraints after verifying the exact v1 structure. Existing timestamps and Enter behavior are preserved. Fresh installations follow both steps. The migration and record validation share the same transaction. M1 refuses v2 files.

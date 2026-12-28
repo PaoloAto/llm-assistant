@@ -7,6 +7,7 @@ import { gateway, Session, type Log } from './gateway.ts'
 import { directory } from './workspace.ts'
 import { Inspections } from './inspection.ts'
 import { Knowledge } from './knowledge.ts'
+import { Skills } from './skills.ts'
 
 export type Assets = Map<string, { content: string | Uint8Array; type: string }>
 function input<T>(schema: c.Schema<T>, body: unknown) {
@@ -15,8 +16,10 @@ function input<T>(schema: c.Schema<T>, body: unknown) {
   return result.data
 }
 const codes = {
-  STALE_CONTEXT:409,
-  INELIGIBLE_SOURCE:409,
+  INVALID_RUN: 409,
+  PREPARATION_LIMIT: 422,
+  STALE_CONTEXT: 409,
+  INELIGIBLE_SOURCE: 409,
   VAULT_CONFLICT: 409,
   NOTE_CONFLICT: 409,
   VAULT_LIMIT: 422,
@@ -134,6 +137,12 @@ export function application(options: {
   app.patch('/api/settings', async (req) => db.save(input(c.preferences, req.body)))
   const inspections = new Inspections(db)
   const knowledge = new Knowledge(db, inspections)
+  const skills = new Skills(db, knowledge, inspections)
+  app.post('/api/skills', async (req, reply) => {
+    const abort = new AbortController()
+    reply.raw.once('close', () => abort.abort())
+    return c.skillResponse.parse(await skills.run(input(c.skillRequest, req.body), abort.signal))
+  })
   app.post('/api/knowledge', async (req, reply) => {
     const abort = new AbortController()
     reply.raw.once('close', () => abort.abort())
@@ -215,7 +224,7 @@ export function application(options: {
   )
   app.addHook('preClose', async () => {
     healthy = false
-    await Promise.all([knowledge.close(), inspections.close()])
+    await Promise.all([skills.close(), knowledge.close(), inspections.close()])
     await sockets.close()
   })
   app.addHook('onClose', async () => {

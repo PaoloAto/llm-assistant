@@ -223,6 +223,9 @@ export function Knowledge({ catalog, disabled }: { catalog: Catalog; disabled: b
         <h1>
           <BookOpen /> Knowledge
         </h1>
+        <a className="quiet" href={'#/skills/' + (project ?? 'personal')}>
+          Skills
+        </a>
         <span role="status">
           {busy
             ? 'Working…'

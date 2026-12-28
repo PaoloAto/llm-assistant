@@ -137,6 +137,7 @@ export const event = z.discriminatedUnion('type', [
 ])
 export type Change = z.infer<typeof event>
 export * from './knowledge.ts'
+export * from './skills.ts'
 export const fault = z.strictObject({
   error: z.enum([
     'INVALID_INPUT',
@@ -146,6 +147,8 @@ export const fault = z.strictObject({
     'BUSY',
     'UNAVAILABLE',
     'STALE_CONTEXT',
+    'INVALID_RUN',
+    'PREPARATION_LIMIT',
     'INELIGIBLE_SOURCE',
     'VAULT_CONFLICT',
     'NOTE_CONFLICT',

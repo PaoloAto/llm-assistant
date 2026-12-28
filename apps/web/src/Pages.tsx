@@ -134,6 +134,7 @@ export function Overview({ data, connected, disabled, actions, error }: Context)
         <section>
           <Heading title="Provider access" link="Details" path="providers" />
           <ProviderAccess items={data.providers} connected={connected} />
+          <a className="quiet" href="#/skills">Prepare an offline workflow <ArrowRight/></a>
           <small className="fine">Planned providers are listed under Providers.</small>
         </section>
       </div>

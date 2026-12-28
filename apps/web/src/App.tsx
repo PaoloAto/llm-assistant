@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Box,
   BookOpen,
+  Layers,
   ChevronRight,
   CircleAlert,
   Cpu,
@@ -18,12 +19,14 @@ import { Conversations } from './Conversations.tsx'
 import { Overview, Providers, Settings } from './Pages.tsx'
 import { Projects } from './Projects.tsx'
 import { Knowledge } from './Knowledge.tsx'
+import { Skills } from './Skills.tsx'
 
 const pages = [
   ['overview', 'Overview', LayoutDashboard],
   ['conversations', 'Conversations', MessagesSquare],
   ['projects', 'Projects', FolderKanban],
   ['knowledge', 'Knowledge', BookOpen],
+  ['skills', 'Skills', Layers],
   ['providers', 'Providers', Cpu],
   ['settings', 'Settings', Settings2],
 ] as const
@@ -275,6 +278,9 @@ export function Workspace({ data, page, selected, connected, busy, error, action
                 )}
                 {page === 'knowledge' && data.catalog && (
                   <Knowledge catalog={data.catalog} disabled={disabled} />
+                )}
+                {page === 'skills' && data.catalog && (
+                  <Skills catalog={data.catalog} disabled={disabled} />
                 )}
                 {page === 'providers' && (
                   <Providers

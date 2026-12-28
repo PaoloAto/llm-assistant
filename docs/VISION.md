@@ -1,5 +1,7 @@
 # JARVIS vision
 
+[Skills](SKILLS_ARCHITECTURE.md) make the manual development loop reusable. Prepare a brief locally, review evidence, transfer it explicitly and bring back actual findings for correction. The M6 candidate stops before task tracking, automation or provider execution.
+
 The [M5 candidate](milestones/M5.md) keeps personal knowledge and project memory in portable Markdown. The owner chooses each source and decides where to take a handoff.
 
 JARVIS is a single-user, local-first personal assistant and development command center for work across repositories, languages and tools. A developer should be able to analyze a project, refine a requirement with a planning assistant, approve a milestone, monitor implementation, verify changes, request an independent audit and carry the evidence into the next session. Project history should survive a change of AI provider.
