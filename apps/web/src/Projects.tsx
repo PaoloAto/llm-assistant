@@ -620,11 +620,16 @@ export function Projects({ catalog, change, disabled }: Props) {
                     Restore project
                   </button>
                 ) : selected ? (
-                  <a href="#/conversations" className="primary">
-                    <MessagesSquare />
-                    Project conversations
-                    <ArrowRight />
-                  </a>
+                  <>
+                    <a className="quiet" href={'#/knowledge/' + key}>
+                      Project knowledge
+                    </a>
+                    <a href="#/conversations" className="primary">
+                      <MessagesSquare />
+                      Project conversations
+                      <ArrowRight />
+                    </a>
+                  </>
                 ) : (
                   <button
                     type="button"

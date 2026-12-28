@@ -6,6 +6,7 @@ import * as c from '@jarvis/contracts'
 import { gateway, Session, type Log } from './gateway.ts'
 import { directory } from './workspace.ts'
 import { Inspections } from './inspection.ts'
+import { Knowledge } from './knowledge.ts'
 
 export type Assets = Map<string, { content: string | Uint8Array; type: string }>
 function input<T>(schema: c.Schema<T>, body: unknown) {
@@ -14,6 +15,9 @@ function input<T>(schema: c.Schema<T>, body: unknown) {
   return result.data
 }
 const codes = {
+  VAULT_CONFLICT: 409,
+  NOTE_CONFLICT: 409,
+  VAULT_LIMIT: 422,
   INVALID_INPUT: 400,
   ACCESS_DENIED: 403,
   BUSY: 409,
@@ -127,6 +131,14 @@ export function application(options: {
   app.get('/api/settings', async () => db.settings())
   app.patch('/api/settings', async (req) => db.save(input(c.preferences, req.body)))
   const inspections = new Inspections(db)
+  const knowledge = new Knowledge(db, inspections)
+  app.post('/api/knowledge', async (req, reply) => {
+    const abort = new AbortController()
+    reply.raw.once('close', () => abort.abort())
+    return c.knowledgeResult.parse(
+      await knowledge.run(input(c.knowledgeRequest, req.body), abort.signal),
+    )
+  })
   function changed(catalog: c.Catalog) {
     inspections.invalidate()
     sockets.publish({ type: 'projects.changed', revision: catalog.revision })
@@ -201,7 +213,7 @@ export function application(options: {
   )
   app.addHook('preClose', async () => {
     healthy = false
-    await inspections.close()
+    await Promise.all([knowledge.close(), inspections.close()])
     await sockets.close()
   })
   app.addHook('onClose', async () => {

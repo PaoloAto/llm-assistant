@@ -1,0 +1,177 @@
+.knowledge {
+  max-width: var(--content);
+  margin: auto;
+  padding: clamp(12px, 3vw, 36px);
+  overflow-wrap: anywhere;
+}
+.knowledge fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.knowledge h1 {
+  font-size: 24px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-right: auto;
+}
+.knowledge h1 svg {
+  color: var(--main);
+}
+.knowledge h2 {
+  font-size: 21px;
+  line-height: 1.4;
+}
+.knowledge h3 {
+  font-size: 16px;
+  margin: 16px 0 8px;
+}
+.knowledge :is(label, summary) {
+  display: block;
+  margin: 12px 0;
+  color: var(--hint);
+  font-weight: 700;
+}
+.knowledge summary {
+  cursor: pointer;
+  line-height: 44px;
+  display: list-item;
+}
+.knowledge :is(input:not([type="checkbox"]), textarea, select) {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  min-height: 44px;
+  cursor: text;
+  margin: 6px 0;
+  font: inherit;
+}
+.knowledge select {
+  cursor: pointer;
+}
+.knowledge input[type="checkbox"] {
+  display: inline;
+  accent-color: var(--main);
+}
+.knowledge textarea,
+.knowledge pre {
+  font: 14px / 1.7 monospace;
+  white-space: pre-wrap;
+  resize: vertical;
+}
+.kbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.knowledge .kbar > input {
+  flex: 1;
+}
+.knowledge .kbar > select {
+  max-width: 300px;
+}
+.kgrid {
+  display: grid;
+  grid-template-columns: minmax(240px, 29%) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.knowledge article,
+.ksetup,
+.kcontext {
+  padding: clamp(14px, 2vw, 28px);
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  min-width: 0;
+}
+.ksetup {
+  max-width: 640px;
+  margin: 4vh auto;
+}
+.kcontext {
+  margin-top: 20px;
+  border-top: 3px solid var(--main);
+}
+.krow {
+  display: grid;
+  text-align: left;
+  justify-content: stretch;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  width: 100%;
+  gap: 4px;
+  padding: 14px 10px;
+}
+.krow:is(:hover, [aria-pressed="true"]) {
+  background: var(--hi);
+  color: var(--main);
+}
+.krow span,
+.krow small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--hint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.klibrary {
+  max-height: 68dvh;
+  overflow: auto;
+}
+.reading,
+.knowledge article pre {
+  white-space: pre-wrap;
+  line-height: 1.8;
+  max-width: 76ch;
+  margin: 24px 0;
+  border-block: 1px solid var(--edge);
+  padding: 16px 0;
+}
+.knowledge details {
+  margin-block: 12px;
+}
+.knowledge code {
+  color: var(--hint);
+}
+@media (max-width: 900px) {
+  .kgrid {
+    display: block;
+  }
+  .klibrary {
+    max-height: none;
+  }
+  .kgrid:not(.kopen) article,
+  .kopen .klibrary {
+    display: none;
+  }
+}
+.krow time {
+  display: inline;
+}
+.knowledge article > p {
+  margin: 8px 0 16px;
+}
+.knowledge .kbar > span[role="status"] {
+  color: var(--hint);
+  font-size: 13px;
+}
+@media (max-width: 570px) {
+  .rail .nav {
+    min-width: 44px;
+    flex: 1;
+  }
+  .rail .nav span {
+    display: none;
+  }
+}

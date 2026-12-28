@@ -10,6 +10,7 @@ import { storage } from '../packages/database/index.ts'
 import { Registry, unknown } from '../packages/providers/index.ts'
 import { frontend } from './frontend.ts'
 import { projectFlow } from './project-browser.ts'
+import { vaultFlow } from './knowledge-browser.ts'
 import { advancedFlow } from './advanced-browser.ts'
 import type { Request } from 'playwright'
 
@@ -639,4 +640,13 @@ test('M4-11 delayed history cannot repopulate another preview or rapid workspace
 test('M4-12 unavailable folder, list truncation and recovery', async () => {
   await advanced.limits()
   assert.deepEqual(errors, [])
+})
+test('M5-01 managed vault, safe preview and editing', () => vaultFlow(page, root).create())
+test('M5-02 refresh, search, provenance, links and export', () => vaultFlow(page, root).review())
+test('M5-03 responsive keyboard access and project scope', () => vaultFlow(page, root).responsive())
+test('M5-04 restart restores vault, conflict retains draft and disconnect preserves notes', async () => {
+  await page.goto('about:blank')
+  await server.app.close()
+  await launch()
+  await vaultFlow(page, root).restore()
 })

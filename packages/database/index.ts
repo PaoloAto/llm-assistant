@@ -2,6 +2,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
 import {
   Problem,
+  registration,
+  type Registration,
   settings,
   preferences,
   list,
@@ -35,6 +37,7 @@ export class Store {
       this.db.exec('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF; PRAGMA locking_mode=EXCLUSIVE')
       this.migrated = this.atomic(() => {
         const created = migrate(this.db)
+        this.vault()
         this.settings()
         this.catalog()
         for (const row of this.list()) {
@@ -115,6 +118,26 @@ export class Store {
         .run(+next.enterToSend, next.theme, +next.reducedMotion, +next.sidebarCollapsed, next.updatedAt)
       return this.settings()
     })
+  }
+  vault() {
+    const row = this.db.prepare('SELECT registration FROM vault').get()
+    return row ? registration.parse(JSON.parse(String(row.registration))) : null
+  }
+  recordVault(value: Registration) {
+    this.db
+      .prepare('INSERT OR REPLACE INTO vault VALUES(1,?)')
+      .run(JSON.stringify(registration.parse(value)))
+  }
+  owned(folder: string) {
+    return new Set(
+      this.db
+        .prepare('SELECT name FROM managed_notes WHERE folder=?')
+        .all(folder)
+        .map((row) => String(row.name)),
+    )
+  }
+  track(folder: string, name: string) {
+    this.db.prepare('INSERT INTO managed_notes VALUES(?,?)').run(folder, name)
   }
   active() {
     return id

@@ -1,5 +1,7 @@
 # Provider strategy
 
+[Knowledge](KNOWLEDGE_ARCHITECTURE.md) has no provider dependency. A local export grants no permission to submit a prompt. A future adapter needs independent authorization, provider-specific limits and explicit transfer consent.
+
 Use the official Codex App Server first. Preserve Codex-managed sign-in, refresh, sandbox and approvals. Do not silently substitute API authentication or another provider. Future Antigravity and Claude integrations require independent capability, permission and billing reviews.
 
 ## Permanent cost policy

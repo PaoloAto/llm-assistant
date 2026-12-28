@@ -3,7 +3,7 @@ import { existsSync, lstatSync, mkdirSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 
-export const version = 3
+export const version = 4
 export const initial = `
 CREATE TABLE settings (
  singleton INTEGER PRIMARY KEY CHECK(singleton=1),
@@ -43,7 +43,7 @@ ALTER TABLE settings ADD COLUMN sidebarCollapsed INTEGER NOT NULL DEFAULT 0 CHEC
 PRAGMA user_version=2;
 `
 
-const projects = `
+export const projects = `
 CREATE TABLE projects (
  id TEXT PRIMARY KEY, path TEXT NOT NULL, identity TEXT NOT NULL UNIQUE,
  metadata TEXT NOT NULL, favorite INTEGER NOT NULL CHECK(favorite IN (0,1)),
@@ -57,6 +57,10 @@ ALTER TABLE settings ADD COLUMN revision INTEGER NOT NULL DEFAULT 0 CHECK(revisi
 PRAGMA user_version=3;
 `
 
+const vault = `CREATE TABLE vault(singleton INTEGER PRIMARY KEY CHECK(singleton=1), registration TEXT NOT NULL) STRICT;
+CREATE TABLE managed_notes(folder TEXT NOT NULL,name TEXT NOT NULL,PRIMARY KEY(folder,name)) STRICT;
+PRAGMA user_version=4;`
+
 function definition(db: DatabaseSync) {
   return JSON.stringify(
     db.prepare('SELECT type,name,sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY name').all(),
@@ -68,7 +72,8 @@ export function migrate(db: DatabaseSync) {
     db.exec(initial)
     const now = new Date().toISOString()
     db.prepare("INSERT INTO settings VALUES(1,'mock',1,?,?)").run(now, now)
-  } else if (current !== 1 && current !== 2 && current !== version) throw Error('Unsupported storage')
+  } else if (current !== 1 && current !== 2 && current !== 3 && current !== version)
+    throw Error('Unsupported storage')
   const reference = new DatabaseSync(':memory:')
   try {
     reference.exec(initial)
@@ -78,11 +83,16 @@ export function migrate(db: DatabaseSync) {
       db.exec(personalize)
     }
     reference.exec(personalize)
-    if (current !== version) {
+    if (current !== 3 && current !== version) {
       if (definition(db) !== definition(reference)) throw Error('Invalid legacy storage')
       db.exec(projects)
     }
     reference.exec(projects)
+    if (current !== version) {
+      if (definition(db) !== definition(reference)) throw Error('Invalid legacy storage')
+      db.exec(vault)
+    }
+    reference.exec(vault)
     if (
       definition(db) !== definition(reference) ||
       db.prepare('PRAGMA integrity_check').get()?.integrity_check !== 'ok' ||

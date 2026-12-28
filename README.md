@@ -2,6 +2,12 @@
 
 JARVIS is a single-user development command center in progress. The local website offers **project workspaces**, **local Git status**, **simulated conversations** and **read-only Codex diagnostics**. It does not send messages to an AI model, execute commands from chat or grant native access.
 
+## Knowledge
+
+Before the first M5 launch, stop JARVIS and back up the application data directory and Markdown separately. Schema 4 upgrades existing stores in place. See [setup and recovery](docs/KNOWLEDGE_ARCHITECTURE.md) and the [M5 review candidate](docs/milestones/M5.md).
+
+After startup, open Knowledge, enter an existing empty local folder and choose **Initialize or reconnect**. Use the same folder in Obsidian. Choose Personal or a registered project, create a note and save. After external edits use **Rebuild index**. Select sources with **Add to context**, enter a purpose and review the entire preview before downloading Markdown. Downloads can contain sensitive data.
+
 ## Start on Windows
 
 Use Node.js 24.11 or newer, pnpm 11 and a current browser. Open PowerShell in the repository root.

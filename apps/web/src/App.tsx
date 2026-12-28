@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Box,
+  BookOpen,
   ChevronRight,
   CircleAlert,
   Cpu,
@@ -16,11 +17,13 @@ import { Core, href } from './ui.tsx'
 import { Conversations } from './Conversations.tsx'
 import { Overview, Providers, Settings } from './Pages.tsx'
 import { Projects } from './Projects.tsx'
+import { Knowledge } from './Knowledge.tsx'
 
 const pages = [
   ['overview', 'Overview', LayoutDashboard],
   ['conversations', 'Conversations', MessagesSquare],
   ['projects', 'Projects', FolderKanban],
+  ['knowledge', 'Knowledge', BookOpen],
   ['providers', 'Providers', Cpu],
   ['settings', 'Settings', Settings2],
 ] as const
@@ -269,6 +272,9 @@ export function Workspace({ data, page, selected, connected, busy, error, action
                 {page === 'overview' && <Overview {...{ data, connected, disabled, actions, error }} />}
                 {page === 'projects' && data.catalog && actions.project && (
                   <Projects catalog={data.catalog} change={actions.project} disabled={disabled} />
+                )}
+                {page === 'knowledge' && data.catalog && (
+                  <Knowledge catalog={data.catalog} disabled={disabled} />
                 )}
                 {page === 'providers' && (
                   <Providers

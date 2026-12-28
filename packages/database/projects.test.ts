@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Store, storage, version } from './index.ts'
-import { initial, personalize } from './schema.ts'
+import { initial, personalize, projects } from './schema.ts'
 import { projectInput } from '@jarvis/contracts'
 
 function fixture(t: TestContext) {
@@ -32,13 +32,35 @@ function legacy(file: string, broken = false) {
   db.close()
   return id
 }
-test('fresh schema is v3 with an empty general workspace', (t) => {
-  assert.equal(version, 3)
+test('fresh schema is v4 with an empty general workspace', (t) => {
+  assert.equal(version, 4)
   const db = new Store(fixture(t))
   assert.deepEqual(db.catalog(), { activeProjectId: null, revision: 0, projects: [] })
   db.close()
 })
-test('v2 preserves settings and existing general conversation across repeated v3 launch', (t) => {
+test('M4.1 v3 migration preserves theme, room and active workspace across restart', (t) => {
+  const file = fixture(t),
+    room = legacy(file)
+  const raw = new DatabaseSync(file)
+  raw.exec(projects)
+  const key = randomUUID()
+  raw
+    .prepare('INSERT INTO projects VALUES(?,?,?,?,0,0,?,?,NULL)')
+    .run(key, fields.path, '1:2:3', JSON.stringify(fields), now, now)
+  raw.prepare('UPDATE settings SET activeProjectId=?').run(key)
+  raw.prepare('UPDATE conversations SET projectId=?').run(key)
+  raw.close()
+  for (const migrated of [true, false]) {
+    const db = new Store(file)
+    assert.equal(db.migrated, migrated)
+    assert.equal(db.settings().theme, 'light')
+    assert.equal(db.active(), key)
+    assert.equal(db.history(room).conversation.projectId, key)
+    assert.equal(db.vault(), null)
+    db.close()
+  }
+})
+test('v2 preserves settings and existing general conversation across repeated v4 launch', (t) => {
   const file = fixture(t),
     id = legacy(file)
   for (let i = 0; i < 2; i++) {
