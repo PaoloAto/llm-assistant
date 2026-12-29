@@ -8,6 +8,14 @@ The server upgrades recognized databases to schema 6 inside the exclusive startu
 
 If startup fails, stop the app and preserve the failed store for diagnosis. Restore a complete, closed backup in a clean data directory with its matching application revision. Never lower the SQLite version manually or open a schema 6 database with the M6 build. Restoring an older backup loses later changes. The task system never edits the vault.
 
+## Recovery checks in M7.H1
+
+The server validates every stored event before making progress visible. A nonempty evidence number alone cannot unlock review. The number must identify the latest applicable claim on that item in the same scope. Checking a criterion after recording evidence is valid. The 20 events shown on a history page do not limit recovery.
+
+Completion requires a matching acceptance after submission, all criteria satisfied and all prerequisites complete. A milestone also needs delivery and at least one non-cancelled member, with all such members complete. Restoring an archived acceptance preserves it. Reopening clears the current checks, claim and independence flag. Old reviews and old skill editions remain available.
+
+Malformed history stops startup with a storage warning. The transaction rolls back, including any attempted interruption of a preparation. Keep the failed database intact and follow the closed-backup instructions above. [M7.H1](milestones/M7.H1.md) describes the checks and the limits of reconstructing earlier membership.
+
 ## A development cycle
 
 1. Register a project in Projects. Open **Project tasks** or **Tasks**. Check the **Task scope** selector. The default follows the active project or Personal when there is no active project. A scoped task link selects its own view. Personal works without a repository.

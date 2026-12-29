@@ -18,6 +18,7 @@ import {
   type Operation,
 } from '@jarvis/contracts'
 import type { Recipes } from './recipes.ts'
+import { validateHistory, verifyReadiness } from './work-history.ts'
 
 type Change = Extract<WorkRequest, { action: 'change' }>
 const deny = (): never => {
@@ -76,13 +77,20 @@ function summarize(rows: WorkItem[]) {
     if (card.kind === 'milestone') card.progress = progress(tasks.filter((x) => x.milestone === card.id))
   return { cards, progress: progress(tasks) }
 }
-function transition(item: WorkItem, op: Operation, rows: WorkItem[]) {
+function transition(item: WorkItem, op: Operation, rows: WorkItem[], db: DatabaseSync) {
   const milestone = item.fields.kind === 'milestone'
-  const children = rows.filter((x) => membership(x) === item.id && x.status !== 'Cancelled')
-  const ready = () =>
-    item.checks.every(Boolean) &&
-    item.evidence !== null &&
-    (!milestone || (children.length > 0 && children.every(taskDone)))
+  const members = rows.filter((x) => membership(x) === item.id)
+  const children = members.filter((x) => x.status !== 'Cancelled')
+  const ready = () => {
+    if (
+      !item.checks.every(Boolean) ||
+      item.evidence === null ||
+      (milestone && (!children.length || !children.every(taskDone)))
+    )
+      return false
+    verifyReadiness(db, key(item.project), item, members)
+    return true
+  }
   if (op.type === 'archive') {
     if (
       item.archived === op.value ||
@@ -193,7 +201,7 @@ export class Work {
       })
   }
   validate() {
-    for (const r of this.db.prepare('SELECT DISTINCT scope FROM work').all()) {
+    for (const r of this.db.prepare('SELECT DISTINCT scope FROM work').iterate()) {
       const scope = String(r.scope),
         rows = this.rows(scope)
       if (rows.length > 600) deny()
@@ -203,6 +211,7 @@ export class Work {
       for (const item of rows)
         for (const d of dependencies(item)) if (!pairs.delete(item.id + '-' + d)) deny()
       if (pairs.size) deny()
+      validateHistory(this.db, scope, rows)
     }
   }
   revision(scope: string) {
@@ -303,7 +312,7 @@ export class Work {
           : (rows.find((x) => x.id === op.id) ?? deny())
       const old = structuredClone(item)
       if (op.type === 'create') rows.push(item)
-      const label = transition(item, op, rows)
+      const label = transition(item, op, rows, this.db)
       const index = graph(rows)
       const f = item.fields
       if (

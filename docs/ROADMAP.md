@@ -25,7 +25,8 @@ The owner approved separate application and native integration tracks. [M0.3B.3 
 | [M5](milestones/M5.md) | Functional scope accepted. Local Markdown vault, search, editing, project memory and portable handoffs. |
 | [M5.H1](milestones/M5.H1.md) | Independently accepted for declared scope conflicts and final context freshness. |
 | [M6](milestones/M6.md) | Independently accepted. Eight versioned skills, four reviewed workflows, custom definitions, favorites, offline rehearsal, explicit release and sanitized history. |
-| [M7](milestones/M7.md) | Delivered for independent review. Scoped Kanban, task dependencies, milestone gates, immutable recipe pins, owner-reported evidence, decisions and progress persist across restarts. |
+| [M7](milestones/M7.md) | Reviewed. Acceptance awaits M7.H1. Scoped Kanban, task dependencies, milestone gates, immutable recipe pins, owner-reported evidence, decisions and progress persist across restarts. |
+| [M7.H1](milestones/M7.H1.md) | Delivered for independent review. Validate lifecycle, proof and decisions before startup and repeat readiness checks in the write transaction. |
 
 ## V1.0 · Multi-agent development platform
 

@@ -2,6 +2,8 @@
 
 Schema 6 adds [scoped tasks and milestones](TASKS_ARCHITECTURE.md). The authenticated tasks route checks project state, delegates note validation to Knowledge and commits the scope revision, dependency graph and activity together. WebSocket task invalidations carry no record content.
 
+[M7.H1](milestones/M7.H1.md) retains schema 6. During exclusive startup, Store checks the dependency graph and streams each scope's activity through the shared payload contracts and lifecycle rules. It compares the reconstructed state with the stored work documents before exposing the server. A mismatch rolls back recovery and closes SQLite with a generic diagnostic. Delivery, submission and review recheck the selected item's history inside the existing write transaction. Board reads retain bounded pagination.
+
 Schema 5 stores [versioned definitions and rehearsal summaries](SKILLS_ARCHITECTURE.md) in three additional tables. Authenticated POST `/api/skills` combines strict commands, immutable references, the existing Knowledge service and bounded project inspection. Only a process-local session can confirm or release prepared bytes. Skills have no connection to provider execution.
 
 ## Runtime and workspace

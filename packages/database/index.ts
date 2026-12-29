@@ -44,7 +44,11 @@ export class Store {
       this.migrated = this.atomic(() => {
         const created = migrate(this.db)
         this.recipes.recover()
-        this.work.validate()
+        try {
+          this.work.validate()
+        } catch {
+          throw new Error('Invalid work history')
+        }
         this.vault()
         this.settings()
         this.catalog()
