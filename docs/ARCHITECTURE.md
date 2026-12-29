@@ -31,13 +31,30 @@ For [B0-01](milestones/M0.3B.3B.0.H1.md), the facade and inspection monitor shar
 
 The offline readiness drill exercises the existing separate replay registry with temporary synthetic data. There is no link from a website session, application SQLite row, configuration flag or inspection report to native approval. A future trusted broker would need an independently protected owner interface, evidence sources and durable state outside both the application database and any disposable guest. Its design needs a separate review.
 
+## Provider contracts and availability
+
+The [shared contracts](../packages/contracts/index.ts) constrain saved settings, conversations and turns to Mock. The [registry](../packages/providers/index.ts) returns Mock enabled, Codex blocked with unverified billing, and Google and Claude planned. Only Mock implements the streaming executor. The [diagnostic worker](../packages/providers/diagnose.ts) projects sanitized observations. A refresh invalidates the provider view, without creating an execution session.
+
+Future adapters belong behind the server. Keep local projects, knowledge, tasks, skills and approvals independent of adapter availability. Normalize only supported common operations, such as correlated deltas, definitive terminal states and cancellation where verified. Preserve provider-specific options, meter scope and limitations. Validate each adapter against fixtures before separately authorized live checks. Treat an ambiguous terminal result as unresolved. Do not synthesize completion, retry or switch providers.
+
+A future management page should derive its display from existing observations and reviewed additions. Show provider, installed version where relevant, availability, safe account and workspace categories, reliable subscription information, models, capabilities, usage, billing, permissions, execution status and reasons for blocks. Offer supported sign-in, sign-out, workspace selection and refresh, including official external flows. Never expose raw account identifiers or authentication material.
+
+| Conceptual display | Meaning for a future client |
+| --- | --- |
+| DISCONNECTED, AUTHENTICATED, DIAGNOSTICS_AVAILABLE | Distinguish a missing or expired session, a recognized identity and successful inspection |
+| ENTITLEMENT_UNVERIFIED, PERMISSIONS_UNVERIFIED, BILLING_UNVERIFIED | Identify each missing prerequisite separately. More than one can apply |
+| READY_FOR_AUTHORIZED_USE | Current prerequisites established for a specific action. Still require valid action approval |
+| LIMIT_REACHED, UNSUPPORTED | Explain the applicable limit or incompatible client or operation. Offer only verified options |
+
+Derive these conceptual labels from reviewed observation and execution fields. Avoid a second state machine. If installation, authentication, access, quota or compatibility fails, continue serving local projects, knowledge, milestones, offline preparation, authorized records, preferences and Mock. Show the reason when known and offer manual choices without rerouting.
+
 ## Provider account boundaries
 
-These requirements govern future provider integrations. Stage B.1 changes no schema, API or runtime behavior.
+These requirements govern future provider integrations. B.1.H1 adds no switching controls, schema or API.
 
 - **Local ownership.** The JARVIS project selector and a provider workspace are independent. Switching or signing out must preserve local projects, settings, tasks, milestones, skill editions and Obsidian-compatible knowledge. It must neither migrate those records nor attach them to a provider.
 - **Identity and history.** Each adapter must resolve the authenticated account and provider workspace through supported mechanisms. Bind native conversations and thread references to the provider, account and workspace using stable private identifiers. Check that scope on the server for listing, reading, streaming and resumption, including after restart. Hide other scopes and reject stale references. If identity cannot be established, keep native history inaccessible. Plan changes trigger revalidation without reassigning history.
-- **Change handling.** Detect changes during sign-in, refresh, reconnect and before dispatch. On a switch, sign-out, drift or unverifiable identity, invalidate grants and cached eligibility, detach stale subscriptions, discard late responses from the old context and block queued submissions or retries. Switching back must never revive a prior grant. Recheck the account, workspace, plan, capabilities, model, permissions and funding controls before requesting new authority.
+- **Change handling.** Recheck account, workspace, seat, subscription, capabilities, entitlement, permissions, usage limits and funding at sign-in, session refresh, reconnect and before dispatch. Handle external account changes, lost workspace membership and expired sessions. On a switch, sign-out, drift or unverifiable identity, invalidate grants and cached eligibility, detach stale subscriptions, discard late responses from the old context and block queued submissions or retries. Switching back must never revive a prior grant. Refresh model discovery and verify the new context before requesting new authority.
 - **Data transfer.** Preserve source restrictions on company projects, notes, prompts, attachments, histories and derived skill outputs. Clear pending provider selections and prepared transfers on a switch. Before any release, verify source policy, destination identity and explicit transfer authorization. Block company-to-personal transfer when permission is missing, unclear or prohibited by policy. Local availability and owner selection alone confer no right to disclose data.
 - **Adapter isolation.** The website should initiate only supported provider authentication and show refreshed status. Each adapter enforces its own account scope and spending policy. No raw provider RPC bridge, credential copying, automatic API fallback or unapproved spending.
 

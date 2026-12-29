@@ -1,6 +1,27 @@
 # JARVIS roadmap
 
-The owner approved separate application and native integration tracks. [M0.3B.3 Stage A](milestones/M0.3B.3A.md), [M1](milestones/M1.md) and [M2.H1](milestones/M2.md) are independently accepted for scope. M2-02 is closed. M0 remains incomplete. The target remains NT$0 in additional mandatory monthly subscriptions, subject to verified rights and billing. M4.0 precedes M3 so local project organization can proceed independently of native execution.
+The owner approved separate provider integration and application feature tracks. [M0.3B.3 Stage A](milestones/M0.3B.3A.md), [M1](milestones/M1.md) and [M2.H1](milestones/M2.md) are independently accepted for scope. M2-02 is closed. M0 remains incomplete. The target remains NT$0 in additional mandatory monthly subscriptions, subject to verified rights and billing. M4.0 precedes M3 so local project organization can proceed independently of native execution.
+
+## Development tracks
+
+**Track A · Provider integration** covers Codex feasibility, official authentication, portability, capability contracts, diagnostics, entitlement, isolation, authorization and actual provider behavior. Gemini and Antigravity have a separate path. Claude remains optional.
+
+**Track B · Application features** covers the website, projects, knowledge, tasks, skills, offline preparation, interface and monitoring improvements, approved activity management, recovery and personal productivity. It can progress with Mock and local fixtures while external access is blocked.
+
+Milestone numbers organize scope. Follow the dependencies of the specific behavior. Every milestone requires explicit authorization, validation and independent acceptance. No roadmap entry grants execution, data transfer, deployment or scheduling permission.
+
+| Dependency | What the work needs |
+| --- | --- |
+| INDEPENDENT_OFFLINE | Public feasibility research or local work without authenticated provider activity. Fixtures establish local behavior only |
+| REQUIRES_PROVIDER_CONTRACT | A documented integration surface, version assumptions and representative contract tests before implementing adapter behavior |
+| REQUIRES_SUPPORTED_AUTHENTICATION | Official identity and workspace handling. Read-only inspection requires an allowed method, compatible client and approved context. Activation requires its own approval |
+| REQUIRES_VERIFIED_ENTITLEMENT | Effective model, operation, purpose, organization and data permissions plus applicable meters and approved funding |
+| REQUIRES_EXECUTION_APPROVAL | Fresh authority for the exact action and destination. Consequential or scheduled actions need explicit scope, limits and timing even when local |
+| REQUIRES_COMPLETED_LIVE_VALIDATION | Acceptance of real provider behavior requires observed results on the approved route. Mock and fixtures cannot establish it |
+
+Treat each applicable requirement as cumulative. Offline design may precede an external decision. Never promote offline evidence into permission. Discovery cannot activate a session, and activation cannot authorize inference. A conversation grant cannot authorize repository writes or recurring actions.
+
+**Proposed order.** After B.1.H1 review, request M8.0 feasibility. In parallel, separately approved local work could improve knowledge navigation, monitoring, scheduling previews or backup recovery. Resume the Codex sequence only when its own evidence permits. No requirement to resolve Codex billing before reviewing Google interfaces or designing offline fixtures against a supported contract.
 
 ## Account portability across milestones
 
@@ -11,17 +32,18 @@ The [provider strategy](PROVIDER_STRATEGY.md#account-and-subscription-portabilit
 | Stage | Objective and acceptance |
 | --- | --- |
 | [M0](milestones/M0.md) | Validate environment, authentication, usage, models, streaming, resumption, interruption, approvals and temporary repository execution before deciding feasibility. |
-| [M1](milestones/M1.md) | Establish strict TypeScript workspace, React, Fastify, authenticated local sessions, SQLite migrations, shared contracts, WebSockets, mock provider, configuration, logging and automated checks. Prove a mock round trip. Mandatory acceptance requires one `pnpm dev` after `pnpm install` to start all available components, migrations and the authenticated local website in one terminal. See [startup and restoration](VISION.md#permanent-product-requirements). |
-| [M2](milestones/M2.md) | Validate the approved design including the shell, navigation, dashboard, components, typography, themes, responsive layout, settings, agent states and reduced motion. |
+| [M1](milestones/M1.md) | Accepted. Retain strict TypeScript workspace, React, Fastify, authenticated local sessions, SQLite migrations, shared contracts, WebSockets, mock provider, configuration, logging and automated checks. Preserve the Mock round trip. Mandatory acceptance requires one `pnpm dev` after `pnpm install` to start all available components, migrations and the authenticated local website in one terminal. See [startup and restoration](VISION.md#permanent-product-requirements). |
+| [M2](milestones/M2.md) | Accepted including M2.H1. Preserve the approved design including the shell, navigation, dashboard, components, typography, themes, responsive layout, settings, agent states and reduced motion. |
 | [M0.COMPAT.1](milestones/M0.COMPAT.1.md) | Accepted for version-bound read-only diagnostics. M2-02 closed. |
 | [M0.COMPAT.1.H1](milestones/M0.COMPAT.1.H1.md) | Independently accepted. COMPAT-01 closed. Stale evidence revokes diagnostic access. |
 | [M0.3B.3 Stage B.0](milestones/M0.3B.3B.0.md) | Independently accepted for offline engineering. Rehearsed single-use authorization, durable debits and native protocol changes. Zero live submissions. |
 | [M0.3B.3 Stage B.0.H1](milestones/M0.3B.3B.0.H1.md) | Independently accepted for route continuity. Resolve billing and seat evidence before considering isolation or issuer deployment. |
 | [M0.3B.3 Stage B.1](milestones/M0.3B.3B.1.md) | Owner or administrator verification required. Establish seat rights, applicable meters, included funding and enforceable exclusion of additional spending. |
-| Proposed Stage B.2 | Verify effective isolation and cleanup only after billing review and separate approval. Unauthorized. |
-| Proposed Stage B.3 | Verify independently protected authorization and durable accounting under separate approval. Unauthorized. |
+| [M0.3B.3 Stage B.1.H1](milestones/M0.3B.3B.1.H1.md) | Current review. Separate owner intent from verified assignment, organization permission and funding. Define portability and independent tracks. Codex remains blocked. |
+| Proposed Stage B.2 | Verify effective isolation and cleanup only after acceptance of billing and permission evidence and separate approval. Unauthorized. |
+| Proposed Stage B.3 | Verify independently protected authorization and durable accounting after B.2 review and separate approval. Unauthorized. |
 | M0.3B.3 Stage B | Blocked pending independent acceptance of prerequisites and explicit owner approval. Limit the experiment to two submissions with the approved model, workspace, spend and tool controls. Verify durable single use, restart, resumption, exact recall, terminal completion, usage and cleanup. |
-| M3 | Separately review production integration. Support website-managed account and workspace switching through official Codex authentication. Show the active account, workspace, capabilities, billing and execution status. Revalidate entitlements, permissions and billing after changes and revoke stale authority. Isolate native threads by account and workspace. Support model and effort selection, persistent thread identity, streaming, cancellation, resumption, permission enforcement, usage monitoring and recovery. Complete an authorized development task from the browser. |
+| M3 | Track A. Offline design can use the accepted contract. Production Codex requires successful live Stage B, applicable M0 safety and recovery checks, and separate approval. Support website-managed account and workspace switching through official Codex authentication. Show the active account, workspace, capabilities, billing and execution status. Revalidate entitlements, permissions and billing after changes and revoke stale authority. Isolate native threads by account and workspace. Support model and effort selection, persistent thread identity, streaming, cancellation, resumption, permission enforcement, usage monitoring and recovery. Verify genuine progress and an authorized development task from the browser. |
 
 ## V0.5 · Personal development command center
 
@@ -35,20 +57,18 @@ The [provider strategy](PROVIDER_STRATEGY.md#account-and-subscription-portabilit
 | [M7](milestones/M7.md) | Independently accepted with M7.H1. Scoped Kanban, task dependencies, milestone gates, immutable recipe pins, owner-reported evidence, decisions and progress persist across restarts. |
 | [M7.H1](milestones/M7.H1.md) | Independently accepted at `0cbba965aa55f9c25c90cf90f7561200c2ea155d`. Validate lifecycle, proof and decisions before startup and repeat readiness checks in the write transaction. |
 
-## V1.0 · Multi-agent development platform
+## Future work
 
-| Stage | Objective and acceptance |
-| --- | --- |
-| M8 | M7 accepted. Still requires separate approval. Review an independent Antigravity and Gemini adapter with its own identity and billing checks. Verify supported access, installation, terms, authentication, quotas, event translation, tool denials, completion and provider switching. |
-| M9 | Demonstrate isolated worktrees, queueing, project restrictions, context transfer, independent audits, bounded corrections and conflict avoidance. |
-| M10 | Validate scheduled and event-driven runs, briefings, time zones, missed and duplicate runs, history, approvals, notifications, retry policy, failure reporting and execution budgets on the local host. |
-| M11 | Exercise crash recovery, backups, restoration, reconnects and interrupted work. Require redaction, compatibility diagnostics, permission and performance tests, end-to-end checks and release instructions. |
+All rows are proposals. No investigation of Google or Claude interfaces has started in B.1.H1.
 
-## V2.0 · Personal JARVIS experience
-
-| Stage | Objective and acceptance |
-| --- | --- |
-| M12 | Prefer local Whisper and Kokoro where feasible. Verify push-to-talk, recognition, editable transcripts, speech, interruption, visualization and explicit confirmation. |
-| M13 | Review an independent Claude adapter, its own account boundaries, terms and official SDK options. Demonstrate permitted optional handoffs or integration, restrictions, usage and contract tests. |
-| M14 | Validate classification, explainable capability and usage recommendations, skill suggestions, context management, model preferences and opt-in routing. |
-| M15 | Validate separately approved calendar, research, documents, analytics, travel, fitness, learning, reminders and personal productivity workflows with access controls. |
+| Stage | Track and useful independent work | Dependencies for integration and acceptance |
+| --- | --- | --- |
+| M8.0 · Gemini and Antigravity feasibility | A · INDEPENDENT_OFFLINE. Compare official surfaces, Google sign-in, account benefits, usage, funding, restrictions and any manual handoff. Identify adapter and fixture requirements | No Codex dependency. Distinguish the model family, product, CLI or SDK and developer API. Document the exposed subset. Seek separate approval before any authenticated inspection |
+| M8 · Gemini and Antigravity integration | A · After M8.0 acceptance, build an independent adapter and test its documented contract with fixtures | Verify Google authentication, account management, permissions and billing independently. Preserve specific capabilities while normalizing shared events. Require separate execution approval and live evidence for real behavior |
+| M9 · Provider-assisted development | B + A · Prepare tasks, scope project context, compare eligible providers and track handoffs, implementation, audits and evidence with M5–M7 | Require a validated adapter for each live operation. Confirm transfer and action scope. Verify progress, isolation, worktree conflicts and review outcomes before accepting coordinated work |
+| M10 · Scheduling and approved automation | B · Local schedules, time zones, missed and duplicate run handling, previews, status, limits, failures and notifications can be tested offline | Approve each activity, trigger, budget, retry policy and permission scope. Recheck at run time. Provider jobs additionally require a validated adapter and current authority |
+| M11 · Reliability and recovery | B · Local backup, restore, interrupted work, integrity, compatibility, performance and release checks can proceed independently | Never restore spent authority. Reconnection and provider recovery claims need live validation on each relevant route |
+| M12 · Voice interaction | B + A · Investigate local recognition and synthesis. Test push-to-talk and editable transcripts locally | Authorize microphone access. Provider conversation needs a verified adapter and transfer consent. Confirm consequential actions explicitly |
+| M13 · Optional Claude | A · Independently review official interfaces, authentication, models, subscription versus API costs, limits and permissions | Require a supported contract, independent adapter and behavior tests. Verify entitlement, approval and observed conversation behavior before live acceptance |
+| M14 · Intelligent selection | B + A · Explain recommendations using preferences, capabilities, current usage, context and skills. Test unavailable and stale inputs offline | Live recommendations need current authorized evidence. Never silently substitute a provider, account, model or billing route |
+| M15 · Personal assistant | B + A · Local briefings, knowledge, learning, goals, travel, fitness organization, documents and productivity planning | Calendar, reminders, research, external services and consequential actions need scoped access and approval. Apply scheduling and provider requirements only where used |

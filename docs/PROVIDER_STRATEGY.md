@@ -12,7 +12,7 @@ Use the official Codex App Server first. Preserve Codex-managed sign-in, refresh
 
 Prioritize Codex with verified eligible personal or managed access, then Antigravity and Gemini with independently verified access. Claude Code remains optional and lowest priority. Access to Claude through another provider does not confer a Claude Code subscription. Evaluate each official interface and usage policy independently. A personal subscription and the active workspace may differ.
 
-Target NT$0 additional monthly subscriptions. Never automatically purchase credits, change plans, enable usage billing, accelerate service, substitute API keys, change providers or retry a costly operation. On exhaustion pause, explain the limit, show reset information where available and suggest permitted alternatives. Resume only under explicit approved policy.
+Target NT$0 in additional mandatory monthly subscriptions for JARVIS. Evaluate existing subscription fees, included allowance, free-tier usage, purchased credits, organization pools, metered charges, separate API billing, tool fees and optional paid features individually. Require a separate owner decision for a different spending policy. Never automatically purchase credits, change plans, enable usage billing, accelerate service, substitute API keys, change providers or retry a costly operation. On exhaustion pause, explain the limit, show reset information where available and suggest permitted alternatives. Resume only under explicit approved policy.
 
 [The read-only native adapter](milestones/M0.3B.2.md) cannot execute model turns. A configured provider, available usage and successful sign-in are separate observations. No authoritative mapping of all relevant meters or strong workspace identifier was verified for the candidate experiment.
 
@@ -20,15 +20,49 @@ Target NT$0 additional monthly subscriptions. Never automatically purchase credi
 
 JARVIS must work across supported personal and managed workspaces. No company, workspace, subscription tier, model or payer is a permanent default. A model fixed for one reviewed experiment applies only to that experiment. Recheck eligibility for the selected model and settings on each new provider context.
 
-Future website controls should let the owner select a provider and initiate its official sign-in or workspace selection. If the provider requires an external client, guide the owner there and refresh the resulting identity. Leave credentials and refresh with the provider. Display the active account and workspace safely, distinguish observed capabilities from verified rights and block execution on missing evidence.
+Future website controls should let the owner select a provider and initiate its official sign-in, sign-out or workspace selection. If the provider requires an external client, guide the owner there and refresh the resulting identity. Leave credential handling and renewal with the provider. Rediscover model options, subscription capabilities, usage limits and effective permissions after changes, expiry and reconnect. Do not hardcode limits. Display the active account and workspace safely, distinguish observed capabilities from verified rights and block execution on missing evidence.
 
 A change of account, workspace, seat, plan, permission, route or funding terms invalidates prior execution authority. Require fresh entitlement, allowance, billing and permission checks and a new authorization. Never switch automatically to personal access, another provider or a paid API. Keep local records available offline. Protect company material across account changes using the [provider boundaries](ARCHITECTURE.md#provider-account-boundaries).
 
 Codex, Gemini through Antigravity and Claude each need an independent adapter and separate authentication, capability, metering and authorization evidence. No subscription, credit balance or permission transfers between adapters. These are future acceptance requirements. B.1 introduces no switching or execution controls.
 
+## Capability review
+
+Use one assessment per provider, external interface, version and authenticated context. A provider's native application may offer features its supported interface does not expose. Record the supporting source, restrictions, date and validation method with each assessment. Refresh on relevant changes. Keep provider-specific extensions separate from shared [contracts](ARCHITECTURE.md#provider-contracts-and-availability).
+
+| Classification | Decision |
+| --- | --- |
+| SUPPORTED | Evidence covers this operation on the selected interface |
+| SUPPORTED_WITH_RESTRICTIONS | Surface the precise version, scope, seat or other constraint |
+| UNSUPPORTED | Exclude the operation on this interface |
+| UNKNOWN | Missing or stale evidence. Keep the action unavailable |
+| REQUIRES_MANUAL_HANDOFF | The user reviews and transfers allowed material outside JARVIS |
+| REQUIRES_SEPARATE_AUTHORIZATION | Keep the action blocked pending its own approval and prerequisites |
+
+The following assessment concerns JARVIS today. An authorization requirement says nothing about whether a provider will ultimately support the operation.
+
+| Capability | Current assessment |
+| --- | --- |
+| Mock conversation, simulated streaming, cancellation and local history | SUPPORTED for offline use |
+| Codex discovery, sign-in observation, visible models and ordinary usage indicators | SUPPORTED_WITH_RESTRICTIONS on accepted diagnostic profiles |
+| Provider account switching, native thread management or paid API fallback in the shipped website | UNSUPPORTED. Switching is planned. Paid fallback remains prohibited |
+| Real answers, streaming, model and effort selection, context management, resumption, cancellation and terminal events | REQUIRES_SEPARATE_AUTHORIZATION for Codex validation. Live behavior remains unverified |
+| Provider planning, analysis, debugging, repository inspection, file writes, test runs and workflow execution | REQUIRES_SEPARATE_AUTHORIZATION per operation, project and destination. Existing local Git inspection is independent |
+| Reviewed skill preparation passed to an outside client | REQUIRES_MANUAL_HANDOFF subject to source policy. Returned results remain reported evidence |
+| Exact provider charges, comprehensive meters or effective tool restrictions | UNKNOWN until independently established |
+| Google and Claude external conversation, model, tool, event, account and usage capabilities | UNKNOWN pending provider-specific review |
+
+## Independent provider paths
+
+1. **Codex.** Retain official App Server diagnostics, version pins, refresh invalidation and route continuity checks. Resolve the [current gates](milestones/M0.3B.3B.1.md#evidence-matrix), isolation and trusted authorization before seeking approval for a controlled live test. Production requires successful live validation and a separate decision.
+2. **Gemini and Antigravity.** Proposed M8.0 must distinguish the Gemini model family, eligible Google account benefits, Antigravity product features, official CLI or SDK surfaces and separately billed developer APIs. Evaluate each exposed subset, supported sign-in, terms, usage and limitations independently of Codex. Specify adapter fixtures and a clearly labeled manual handoff where needed. No Google feasibility research or activation in B.1.H1.
+3. **Claude.** Optional M13 must independently assess official interfaces, account selection and authentication, subscription rights versus developer API billing, model access, limits, tools, permissions, conversation semantics and restrictions. Require independent contract and behavior tests.
+
+Never use hidden endpoints, replay captured authentication material or bypass provider controls. Explain the unavailable feature and offer only permitted alternatives. Recommendations must honor current entitlements and owner preferences. Switching requires a deliberate choice and revalidation.
+
 ## Current billing decision
 
-[Stage B.1](milestones/M0.3B.3B.1.md#evidence-matrix) records the owner's confirmation of the intended account, workspace, seat category and payer for ordinary Codex. The owner and administrator must still verify the effective rights and spending controls. Use the [owner checklist](milestones/M0.3B.3B.1.md#owner-checklist) before considering isolation. Matching restricted processes and available ordinary usage do not bind a future request to included funding. Require affirmative coverage of the exact model, reasoning and tier and a hard stop before any personal or pooled credit, reload, metered usage, overage or downstream charge.
+[B.1.H1](milestones/M0.3B.3B.1.H1.md) retains the included-only experiment policy. The owner reported the intended account, workspace, payer and seat category. Assignment, local Codex rights, private App Server rights and permission to use a company-funded seat for personal development need separate confirmation. Project data requires its own disclosure decision. Even permission to spend credits cannot satisfy this experiment's policy. Require verified model, effort and tier coverage and a hard stop before any credit use, reload, additional usage, overage, API or downstream charge.
 
 Keep the existing local App Server path. [OpenAI's guidance](https://developers.openai.com/codex/app-server/) limits continued App Server authentication to local or open-source use and excludes commercial or hosted services. A [separate sign-in integration](https://developers.openai.com/siwc/quickstart) would need an eligibility, authorization and route review. Its app-specific controls cannot be assumed here.
 
@@ -58,13 +92,9 @@ Account and routing probes use the same layer-aware classifier. STANDARD_OPENAI 
 
 ## Private verification before any live test
 
-Start with the [B.0.H1 billing gates and owner checklist](milestones/M0.3B.3B.0.H1.md#owner-checklist). The following details supplement the [Stage A policy](milestones/M0.3B.3A.md#private-owner-checklist). A local timeout cannot guarantee that remote work or charging ended.
+Use the [single administrator checklist](milestones/M0.3B.3B.1.H1.md#administrator-checklist) and [evidence matrix](milestones/M0.3B.3B.1.md#evidence-matrix). Preserve prior answers with their dates and scope. Reopen only affected questions when new evidence or circumstances warrant it. Check route constraints privately, including any intermediary, profile, endpoint and launch overrides. Matching labels alone cannot establish equivalence.
 
-1. In the ordinary Codex client check the signed-in workspace, provider, selected profile and any launch overrides. Use the CLI status view where available. From the same shell and checkout run `pnpm probe:routing`. Compare categories and the filter report privately. Resolve differences with the environment owner. A matching category alone does not establish endpoint equality.
-2. Have the owner of any intermediary confirm its operator, intended upstream, authentication and billing arrangement. Ask whether the ordinary client and the filtered App Server use the same authorized route. Do not share URLs, headers, config files or credentials. If this cannot be established, keep execution blocked.
-3. Open the [Codex usage dashboard](https://chatgpt.com/codex/settings/usage) in the same workspace. Check remaining allowance, reset, seat and intended model or speed tier. For Business, a workspace owner can review Workspace settings → Billing. For managed Enterprise or Edu plans check Admin Console → Billing → Plan and Usage limits where available. Confirm whether shared credits, additional usage, automatic recharge or contracted overages could apply. View only.
-4. Ask the workspace owner to confirm the intended model and native App Server access are permitted and covered by remaining included usage. Confirm that this experiment cannot draw on shared or purchased credits, additional usage, API billing, recharge or overages. If you lack the relevant controls, ask the owner privately. Share only confirmations or unresolved items.
-5. Review [the Stage B procedure](milestones/M0.3B.3A.md#future-stage-b-procedure) for the proposed two-submission scenario and deadlines. A model's catalog tier can be null while the configured tier explicitly selects default speed. The per-turn request must specify standard speed. Require affirmative isolation evidence and separate permission after the exact scope and uncapped output limitation are understood. No live grant is issued by diagnostics or by the offline rehearsal.
+Keep the [Stage B procedure](milestones/M0.3B.3A.md#future-stage-b-procedure) conditional on independently verified billing, isolation and trusted issuance. The proposed tier remains explicitly default for each turn. A local timeout cannot guarantee remote termination or a cost cap. Neither diagnostic output nor rehearsal can issue a live grant.
 
 The restricted launch is inspected with `pnpm probe:activation`. It retains the existing Codex home and authentication. Individual configuration fields are reported separately from enforcement. The original meter requirement remains in force. An alternative based on independent evidence of a hard denial of additional spending is documented for review only.
 
@@ -72,4 +102,4 @@ The restricted launch is inspected with `pnpm probe:activation`. It retains the 
 
 Only Mock has a streaming executor. Codex metadata is projected by a worker that calls the M0 diagnostic facade. The website receives detection, supported version, sign-in classification, plan label, selection category, visible model count and ordinary usage where observed. Missing evidence stays unknown. A managed workspace label can differ from a personal subscription. Selection alone cannot establish the actual route, specific model access or cost.
 
-Stage A is independently accepted. The [private owner checklist](milestones/M0.3B.3A.md#private-owner-checklist) remains mandatory for any future live decision. Verify the intended account and workspace, model and meter coverage, included usage and no additional spend including credits or overages. Independently verify practical isolation and trusted grant issuance. Only separate approval could permit Stage B with durable accounting for at most two submissions, no retries, native restart and exact recall. M3 needs its own production review even if Stage B succeeds. No M1 preference, record, browser action or provider response can supply that authority.
+Stage A is independently accepted. Only separate approval could permit Stage B with durable accounting for at most two submissions, no retries, native restart and exact recall. M3 needs its own production review even if Stage B succeeds. No M1 preference, record, browser action or provider response can supply that authority.
