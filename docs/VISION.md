@@ -34,7 +34,7 @@ Mock supports offline demonstrations, development and regression testing. The go
 
 The React client uses an authenticated loopback session with the Fastify backend. [Architecture](ARCHITECTURE.md#provider-account-boundaries) separates provider identity from local project selection. The backend validates operations, scopes state and sends events to the browser. Local software can still transmit data to remote providers. Show the destination and exact permitted context before transfer.
 
-Prioritize Codex through the official App Server, then independently evaluate Gemini and Antigravity, then optional Claude. Each adapter must discover its own capabilities and enforce its own permissions and funding policy. Official sign-in and supported workspace switching should eventually be manageable from JARVIS. No automatic account, model, provider or paid API substitution.
+Prioritize Codex through the official App Server, then evaluate Gemini through the [proposed Antigravity interface](milestones/M8.0.md#9-recommended-interface), then optional Claude. Keep reviewed manual handoff available where automation is unverified. Each adapter must discover its own capabilities and enforce its own permissions and funding policy. Official sign-in and supported workspace switching should eventually be manageable from JARVIS. No automatic account, model, provider or paid API substitution.
 
 ## Planned skills
 

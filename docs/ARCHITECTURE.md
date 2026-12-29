@@ -50,7 +50,7 @@ Derive these conceptual labels from reviewed observation and execution fields. A
 
 ## Provider account boundaries
 
-These requirements govern future provider integrations. B.1.H1 adds no switching controls, schema or API.
+These requirements govern future provider integrations. [M8.0](milestones/M8.0.md#12-proposed-independent-adapter) proposes a Google-specific decoder alongside the existing Mock stream. Require [explicit terminal evidence](milestones/M8.0.md#13-normalized-events) before native completion. Keep private native references outside browser events. No switching controls, schema or API changes have shipped.
 
 - **Local ownership.** The JARVIS project selector and a provider workspace are independent. Switching or signing out must preserve local projects, settings, tasks, milestones, skill editions and Obsidian-compatible knowledge. It must neither migrate those records nor attach them to a provider.
 - **Identity and history.** Each adapter must resolve the authenticated account and provider workspace through supported mechanisms. Bind native conversations and thread references to the provider, account and workspace using stable private identifiers. Check that scope on the server for listing, reading, streaming and resumption, including after restart. Hide other scopes and reject stale references. If identity cannot be established, keep native history inaccessible. Plan changes trigger revalidation without reassigning history.

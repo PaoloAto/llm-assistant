@@ -21,7 +21,7 @@ Milestone numbers organize scope. Follow the dependencies of the specific behavi
 
 Treat each applicable requirement as cumulative. Offline design may precede an external decision. Never promote offline evidence into permission. Discovery cannot activate a session, and activation cannot authorize inference. A conversation grant cannot authorize repository writes or recurring actions.
 
-**Proposed order.** After B.1.H1 review, request M8.0 feasibility. In parallel, separately approved local work could improve knowledge navigation, monitoring, scheduling previews or backup recovery. Resume the Codex sequence only when its own evidence permits. No requirement to resolve Codex billing before reviewing Google interfaces or designing offline fixtures against a supported contract.
+**Proposed order.** After [M8.0](milestones/M8.0.md) review and separate approval, test the documented Antigravity headless contract with synthetic fixtures only. Separately approved local work can improve knowledge navigation, monitoring, scheduling previews or recovery. Resume the Codex sequence only when its own evidence permits.
 
 ## Account portability across milestones
 
@@ -39,7 +39,7 @@ The [provider strategy](PROVIDER_STRATEGY.md#account-and-subscription-portabilit
 | [M0.3B.3 Stage B.0](milestones/M0.3B.3B.0.md) | Independently accepted for offline engineering. Rehearsed single-use authorization, durable debits and native protocol changes. Zero live submissions. |
 | [M0.3B.3 Stage B.0.H1](milestones/M0.3B.3B.0.H1.md) | Independently accepted for route continuity. Resolve billing and seat evidence before considering isolation or issuer deployment. |
 | [M0.3B.3 Stage B.1](milestones/M0.3B.3B.1.md) | Owner or administrator verification required. Establish seat rights, applicable meters, included funding and enforceable exclusion of additional spending. |
-| [M0.3B.3 Stage B.1.H1](milestones/M0.3B.3B.1.H1.md) | Current review. Separate owner intent from verified assignment, organization permission and funding. Define portability and independent tracks. Codex remains blocked. |
+| [M0.3B.3 Stage B.1.H1](milestones/M0.3B.3B.1.H1.md) | Independently accepted at `d4cf64a`. Separate owner intent from verified assignment, organization permission and funding. Define portability and independent tracks. Codex remains blocked. |
 | Proposed Stage B.2 | Verify effective isolation and cleanup only after acceptance of billing and permission evidence and separate approval. Unauthorized. |
 | Proposed Stage B.3 | Verify independently protected authorization and durable accounting after B.2 review and separate approval. Unauthorized. |
 | M0.3B.3 Stage B | Blocked pending independent acceptance of prerequisites and explicit owner approval. Limit the experiment to two submissions with the approved model, workspace, spend and tool controls. Verify durable single use, restart, resumption, exact recall, terminal completion, usage and cleanup. |
@@ -56,15 +56,15 @@ The [provider strategy](PROVIDER_STRATEGY.md#account-and-subscription-portabilit
 | [M6](milestones/M6.md) | Independently accepted. Eight versioned skills, four reviewed workflows, custom definitions, favorites, offline rehearsal, explicit release and sanitized history. |
 | [M7](milestones/M7.md) | Independently accepted with M7.H1. Scoped Kanban, task dependencies, milestone gates, immutable recipe pins, owner-reported evidence, decisions and progress persist across restarts. |
 | [M7.H1](milestones/M7.H1.md) | Independently accepted at `0cbba965aa55f9c25c90cf90f7561200c2ea155d`. Validate lifecycle, proof and decisions before startup and repeat readiness checks in the write transaction. |
+| [M8.0](milestones/M8.0.md) | Track A · INDEPENDENT_OFFLINE. Feasibility complete, pending independent review. Outcome B. Google documents a headless CLI, with effective identity, funding and isolation still to verify. No Codex dependency or provider activation. |
 
 ## Future work
 
-All rows are proposals. No investigation of Google or Claude interfaces has started in B.1.H1.
+All rows below are proposals requiring separate approval.
 
 | Stage | Track and useful independent work | Dependencies for integration and acceptance |
 | --- | --- | --- |
-| M8.0 · Gemini and Antigravity feasibility | A · INDEPENDENT_OFFLINE. Compare official surfaces, Google sign-in, account benefits, usage, funding, restrictions and any manual handoff. Identify adapter and fixture requirements | No Codex dependency. Distinguish the model family, product, CLI or SDK and developer API. Document the exposed subset. Seek separate approval before any authenticated inspection |
-| M8 · Gemini and Antigravity integration | A · After M8.0 acceptance, build an independent adapter and test its documented contract with fixtures | Verify Google authentication, account management, permissions and billing independently. Preserve specific capabilities while normalizing shared events. Require separate execution approval and live evidence for real behavior |
+| M8 · Gemini and Antigravity integration | A · After M8.0 acceptance, propose [offline contracts and fixtures](milestones/M8.0.md#18-proposed-m8-scope-and-acceptance) first. No launcher, new runtime dependency or account access | [Validation plan](milestones/M8.0.md#17-controlled-validation-plan) covers approved read-only discovery, entitlement and hard spending limits, effective isolation, separately authorized live evidence and production review. Keep manual handoff if a gate cannot be met |
 | M9 · Provider-assisted development | B + A · Prepare tasks, scope project context, compare eligible providers and track handoffs, implementation, audits and evidence with M5–M7 | Require a validated adapter for each live operation. Confirm transfer and action scope. Verify progress, isolation, worktree conflicts and review outcomes before accepting coordinated work |
 | M10 · Scheduling and approved automation | B · Local schedules, time zones, missed and duplicate run handling, previews, status, limits, failures and notifications can be tested offline | Approve each activity, trigger, budget, retry policy and permission scope. Recheck at run time. Provider jobs additionally require a validated adapter and current authority |
 | M11 · Reliability and recovery | B · Local backup, restore, interrupted work, integrity, compatibility, performance and release checks can proceed independently | Never restore spent authority. Reconnection and provider recovery claims need live validation on each relevant route |
