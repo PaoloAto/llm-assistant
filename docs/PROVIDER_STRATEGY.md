@@ -16,6 +16,12 @@ Target NT$0 additional monthly subscriptions. Never automatically purchase credi
 
 [The read-only native adapter](milestones/M0.3B.2.md) cannot execute model turns. A configured provider, available usage and successful sign-in are separate observations. No authoritative mapping of all relevant meters or strong workspace identifier was verified for the candidate experiment.
 
+## Current billing decision
+
+[Stage B.1](milestones/M0.3B.3B.1.md#evidence-matrix) requires private verification of the intended payer and seat. Use the [owner checklist](milestones/M0.3B.3B.1.md#owner-checklist) before considering isolation. Matching restricted processes and available ordinary usage do not bind a future request to included funding. Require affirmative coverage of the exact model, reasoning and tier and a hard stop before any personal or pooled credit, reload, metered usage, overage or downstream charge.
+
+Keep the existing local App Server path. [OpenAI's guidance](https://developers.openai.com/codex/app-server/) limits continued App Server authentication to local or open-source use and excludes commercial or hosted services. A [separate sign-in integration](https://developers.openai.com/siwc/quickstart) would need an eligibility, authorization and route review. Its app-specific controls cannot be assumed here.
+
 ## Evidence boundaries
 
 | Observation | What it establishes | What remains open |

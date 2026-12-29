@@ -13,6 +13,9 @@ The owner approved separate application and native integration tracks. [M0.3B.3 
 | [M0.COMPAT.1.H1](milestones/M0.COMPAT.1.H1.md) | Independently accepted. COMPAT-01 closed. Stale evidence revokes diagnostic access. |
 | [M0.3B.3 Stage B.0](milestones/M0.3B.3B.0.md) | Independently accepted for offline engineering. Rehearsed single-use authorization, durable debits and native protocol changes. Zero live submissions. |
 | [M0.3B.3 Stage B.0.H1](milestones/M0.3B.3B.0.H1.md) | Independently accepted for route continuity. Resolve billing and seat evidence before considering isolation or issuer deployment. |
+| [M0.3B.3 Stage B.1](milestones/M0.3B.3B.1.md) | Owner or administrator verification required. Establish seat rights, applicable meters, included funding and enforceable exclusion of additional spending. |
+| Proposed Stage B.2 | Verify effective isolation and cleanup only after billing review and separate approval. Unauthorized. |
+| Proposed Stage B.3 | Verify independently protected authorization and durable accounting under separate approval. Unauthorized. |
 | M0.3B.3 Stage B | Blocked pending independent acceptance of prerequisites and explicit owner approval. Limit the experiment to two submissions with the approved model, workspace, spend and tool controls. Verify durable single use, restart, resumption, exact recall, terminal completion, usage and cleanup. |
 | M3 | Separately review production integration. Detect supported Codex, show account, workspace, execution and billing status, select models and reasoning, persist provider thread identity, stream, cancel, resume, enforce permissions, monitor usage and recover from errors. Complete an authorized development task from the browser. |
 
@@ -25,14 +28,14 @@ The owner approved separate application and native integration tracks. [M0.3B.3 
 | [M5](milestones/M5.md) | Functional scope accepted. Local Markdown vault, search, editing, project memory and portable handoffs. |
 | [M5.H1](milestones/M5.H1.md) | Independently accepted for declared scope conflicts and final context freshness. |
 | [M6](milestones/M6.md) | Independently accepted. Eight versioned skills, four reviewed workflows, custom definitions, favorites, offline rehearsal, explicit release and sanitized history. |
-| [M7](milestones/M7.md) | Reviewed. Acceptance awaits M7.H1. Scoped Kanban, task dependencies, milestone gates, immutable recipe pins, owner-reported evidence, decisions and progress persist across restarts. |
-| [M7.H1](milestones/M7.H1.md) | Delivered for independent review. Validate lifecycle, proof and decisions before startup and repeat readiness checks in the write transaction. |
+| [M7](milestones/M7.md) | Independently accepted with M7.H1. Scoped Kanban, task dependencies, milestone gates, immutable recipe pins, owner-reported evidence, decisions and progress persist across restarts. |
+| [M7.H1](milestones/M7.H1.md) | Independently accepted at `0cbba965aa55f9c25c90cf90f7561200c2ea155d`. Validate lifecycle, proof and decisions before startup and repeat readiness checks in the write transaction. |
 
 ## V1.0 · Multi-agent development platform
 
 | Stage | Objective and acceptance |
 | --- | --- |
-| M8 | Requires M7 acceptance and separate approval. Verify supported Antigravity and Gemini access with Google AI Pro where eligible, installation, terms, authentication, quotas, event translation, tool denials, completion and provider switching. |
+| M8 | M7 accepted. Still requires separate approval. Verify supported Antigravity and Gemini access with Google AI Pro where eligible, installation, terms, authentication, quotas, event translation, tool denials, completion and provider switching. |
 | M9 | Demonstrate isolated worktrees, queueing, project restrictions, context transfer, independent audits, bounded corrections and conflict avoidance. |
 | M10 | Validate scheduled and event-driven runs, briefings, time zones, missed and duplicate runs, history, approvals, notifications, retry policy, failure reporting and execution budgets on the local host. |
 | M11 | Exercise crash recovery, backups, restoration, reconnects and interrupted work. Require redaction, compatibility diagnostics, permission and performance tests, end-to-end checks and release instructions. |

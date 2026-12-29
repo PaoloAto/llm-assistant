@@ -4,7 +4,7 @@ JARVIS is a single-user development command center in progress. The local websit
 
 ## Tasks and milestones
 
-Stop JARVIS and back up the complete application data directory and vault separately before the first schema 6 launch. Run `pnpm dev`, open **Tasks**, select a project or Personal and choose **New milestone** or **New task**. Open a card to record dependencies, link a pinned recipe, change status and review evidence. Assignments never dispatch work. [Owner guide](docs/TASKS_ARCHITECTURE.md) · [M7 review candidate](docs/milestones/M7.md).
+Stop JARVIS and back up the complete application data directory and vault separately before the first schema 6 launch. Run `pnpm dev`, open **Tasks**, select a project or Personal and choose **New milestone** or **New task**. Open a card to record dependencies, link a pinned recipe, change status and review evidence. Assignments never dispatch work. [Owner guide](docs/TASKS_ARCHITECTURE.md) · [Accepted M7.H1](docs/milestones/M7.H1.md).
 
 ## Offline skills and workflows
 
@@ -83,4 +83,4 @@ Tests need permission to create local child processes and bind loopback ports. B
 
 ## Project decisions
 
-[Stage A](docs/milestones/M0.3B.3A.md), [M1](docs/milestones/M1.md) and [M2.H1](docs/milestones/M2.md) are accepted for their respective scopes. [Stage B.0.H1](docs/milestones/M0.3B.3B.0.H1.md) checks route continuity. A match cannot establish billing coverage. Stage B remains blocked. M3 production Codex requires separate security and billing decisions. See [current state](docs/CURRENT_STATE.md), [design system](docs/DESIGN_SYSTEM.md), [provider strategy](docs/PROVIDER_STRATEGY.md), [vision](docs/VISION.md) and [roadmap](docs/ROADMAP.md).
+[Stage A](docs/milestones/M0.3B.3A.md), [M1](docs/milestones/M1.md) and [M2.H1](docs/milestones/M2.md) are accepted for their respective scopes. [Stage B.0.H1](docs/milestones/M0.3B.3B.0.H1.md) checks route continuity. A match cannot establish billing coverage. [Stage B.1](docs/milestones/M0.3B.3B.1.md) requires private owner or administrator verification. Live Stage B remains blocked. M3 production Codex requires separate security and billing decisions. See [current state](docs/CURRENT_STATE.md), [design system](docs/DESIGN_SYSTEM.md), [provider strategy](docs/PROVIDER_STRATEGY.md), [vision](docs/VISION.md) and [roadmap](docs/ROADMAP.md).
