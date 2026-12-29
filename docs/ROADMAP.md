@@ -2,6 +2,10 @@
 
 The owner approved separate application and native integration tracks. [M0.3B.3 Stage A](milestones/M0.3B.3A.md), [M1](milestones/M1.md) and [M2.H1](milestones/M2.md) are independently accepted for scope. M2-02 is closed. M0 remains incomplete. The target remains NT$0 in additional mandatory monthly subscriptions, subject to verified rights and billing. M4.0 precedes M3 so local project organization can proceed independently of native execution.
 
+## Account portability across milestones
+
+The [provider strategy](PROVIDER_STRATEGY.md#account-and-subscription-portability) and [architecture](ARCHITECTURE.md#provider-account-boundaries) apply to all future adapters. Keep account, workspace, plan, model and funding choices replaceable. Verify that switching between managed and personal access preserves local projects, settings, tasks, skills and knowledge while separating native histories. Test external plan changes, sign-out, stale tabs, restart and switching back. Old grants must stay invalid. Reject unauthorized company data transfers and paid fallback.
+
 ## V0.1 · Functional Codex web application
 
 | Stage | Objective and acceptance |
@@ -17,7 +21,7 @@ The owner approved separate application and native integration tracks. [M0.3B.3 
 | Proposed Stage B.2 | Verify effective isolation and cleanup only after billing review and separate approval. Unauthorized. |
 | Proposed Stage B.3 | Verify independently protected authorization and durable accounting under separate approval. Unauthorized. |
 | M0.3B.3 Stage B | Blocked pending independent acceptance of prerequisites and explicit owner approval. Limit the experiment to two submissions with the approved model, workspace, spend and tool controls. Verify durable single use, restart, resumption, exact recall, terminal completion, usage and cleanup. |
-| M3 | Separately review production integration. Detect supported Codex, show account, workspace, execution and billing status, select models and reasoning, persist provider thread identity, stream, cancel, resume, enforce permissions, monitor usage and recover from errors. Complete an authorized development task from the browser. |
+| M3 | Separately review production integration. Support website-managed account and workspace switching through official Codex authentication. Show the active account, workspace, capabilities, billing and execution status. Revalidate entitlements, permissions and billing after changes and revoke stale authority. Isolate native threads by account and workspace. Support model and effort selection, persistent thread identity, streaming, cancellation, resumption, permission enforcement, usage monitoring and recovery. Complete an authorized development task from the browser. |
 
 ## V0.5 · Personal development command center
 
@@ -35,7 +39,7 @@ The owner approved separate application and native integration tracks. [M0.3B.3 
 
 | Stage | Objective and acceptance |
 | --- | --- |
-| M8 | M7 accepted. Still requires separate approval. Verify supported Antigravity and Gemini access with Google AI Pro where eligible, installation, terms, authentication, quotas, event translation, tool denials, completion and provider switching. |
+| M8 | M7 accepted. Still requires separate approval. Review an independent Antigravity and Gemini adapter with its own identity and billing checks. Verify supported access, installation, terms, authentication, quotas, event translation, tool denials, completion and provider switching. |
 | M9 | Demonstrate isolated worktrees, queueing, project restrictions, context transfer, independent audits, bounded corrections and conflict avoidance. |
 | M10 | Validate scheduled and event-driven runs, briefings, time zones, missed and duplicate runs, history, approvals, notifications, retry policy, failure reporting and execution budgets on the local host. |
 | M11 | Exercise crash recovery, backups, restoration, reconnects and interrupted work. Require redaction, compatibility diagnostics, permission and performance tests, end-to-end checks and release instructions. |
@@ -45,6 +49,6 @@ The owner approved separate application and native integration tracks. [M0.3B.3 
 | Stage | Objective and acceptance |
 | --- | --- |
 | M12 | Prefer local Whisper and Kokoro where feasible. Verify push-to-talk, recognition, editable transcripts, speech, interruption, visualization and explicit confirmation. |
-| M13 | Recheck Claude terms and official SDK options. Demonstrate permitted optional handoffs or integration, restrictions, usage and contract tests. |
+| M13 | Review an independent Claude adapter, its own account boundaries, terms and official SDK options. Demonstrate permitted optional handoffs or integration, restrictions, usage and contract tests. |
 | M14 | Validate classification, explainable capability and usage recommendations, skill suggestions, context management, model preferences and opt-in routing. |
 | M15 | Validate separately approved calendar, research, documents, analytics, travel, fitness, learning, reminders and personal productivity workflows with access controls. |

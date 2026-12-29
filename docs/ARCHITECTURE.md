@@ -31,6 +31,16 @@ For [B0-01](milestones/M0.3B.3B.0.H1.md), the facade and inspection monitor shar
 
 The offline readiness drill exercises the existing separate replay registry with temporary synthetic data. There is no link from a website session, application SQLite row, configuration flag or inspection report to native approval. A future trusted broker would need an independently protected owner interface, evidence sources and durable state outside both the application database and any disposable guest. Its design needs a separate review.
 
+## Provider account boundaries
+
+These requirements govern future provider integrations. Stage B.1 changes no schema, API or runtime behavior.
+
+- **Local ownership.** The JARVIS project selector and a provider workspace are independent. Switching or signing out must preserve local projects, settings, tasks, milestones, skill editions and Obsidian-compatible knowledge. It must neither migrate those records nor attach them to a provider.
+- **Identity and history.** Each adapter must resolve the authenticated account and provider workspace through supported mechanisms. Bind native conversations and thread references to the provider, account and workspace using stable private identifiers. Check that scope on the server for listing, reading, streaming and resumption, including after restart. Hide other scopes and reject stale references. If identity cannot be established, keep native history inaccessible. Plan changes trigger revalidation without reassigning history.
+- **Change handling.** Detect changes during sign-in, refresh, reconnect and before dispatch. On a switch, sign-out, drift or unverifiable identity, invalidate grants and cached eligibility, detach stale subscriptions, discard late responses from the old context and block queued submissions or retries. Switching back must never revive a prior grant. Recheck the account, workspace, plan, capabilities, model, permissions and funding controls before requesting new authority.
+- **Data transfer.** Preserve source restrictions on company projects, notes, prompts, attachments, histories and derived skill outputs. Clear pending provider selections and prepared transfers on a switch. Before any release, verify source policy, destination identity and explicit transfer authorization. Block company-to-personal transfer when permission is missing, unclear or prohibited by policy. Local availability and owner selection alone confer no right to disclose data.
+- **Adapter isolation.** The website should initiate only supported provider authentication and show refreshed status. Each adapter enforces its own account scope and spending policy. No raw provider RPC bridge, credential copying, automatic API fallback or unapproved spending.
+
 ## Storage and lifecycle
 
 Version 4 validates schema 3 and adds the vault registration and managed filename records inside the startup transaction. [Knowledge architecture](KNOWLEDGE_ARCHITECTURE.md) covers the authenticated POST /api/knowledge route, ephemeral index, metadata and publication protocol.

@@ -10,15 +10,25 @@ Use the official Codex App Server first. Preserve Codex-managed sign-in, refresh
 
 ## Permanent cost policy
 
-Prioritize Codex with eligible ChatGPT Pro access, then Antigravity and Gemini with eligible Google AI Pro access. Claude Code remains optional and lowest priority. Access to Claude through another provider does not confer a Claude Code subscription. Evaluate each official interface and usage policy independently. A personal subscription and the active workspace may differ.
+Prioritize Codex with verified eligible personal or managed access, then Antigravity and Gemini with independently verified access. Claude Code remains optional and lowest priority. Access to Claude through another provider does not confer a Claude Code subscription. Evaluate each official interface and usage policy independently. A personal subscription and the active workspace may differ.
 
 Target NT$0 additional monthly subscriptions. Never automatically purchase credits, change plans, enable usage billing, accelerate service, substitute API keys, change providers or retry a costly operation. On exhaustion pause, explain the limit, show reset information where available and suggest permitted alternatives. Resume only under explicit approved policy.
 
 [The read-only native adapter](milestones/M0.3B.2.md) cannot execute model turns. A configured provider, available usage and successful sign-in are separate observations. No authoritative mapping of all relevant meters or strong workspace identifier was verified for the candidate experiment.
 
+## Account and subscription portability
+
+JARVIS must work across supported personal and managed workspaces. No company, workspace, subscription tier, model or payer is a permanent default. A model fixed for one reviewed experiment applies only to that experiment. Recheck eligibility for the selected model and settings on each new provider context.
+
+Future website controls should let the owner select a provider and initiate its official sign-in or workspace selection. If the provider requires an external client, guide the owner there and refresh the resulting identity. Leave credentials and refresh with the provider. Display the active account and workspace safely, distinguish observed capabilities from verified rights and block execution on missing evidence.
+
+A change of account, workspace, seat, plan, permission, route or funding terms invalidates prior execution authority. Require fresh entitlement, allowance, billing and permission checks and a new authorization. Never switch automatically to personal access, another provider or a paid API. Keep local records available offline. Protect company material across account changes using the [provider boundaries](ARCHITECTURE.md#provider-account-boundaries).
+
+Codex, Gemini through Antigravity and Claude each need an independent adapter and separate authentication, capability, metering and authorization evidence. No subscription, credit balance or permission transfers between adapters. These are future acceptance requirements. B.1 introduces no switching or execution controls.
+
 ## Current billing decision
 
-[Stage B.1](milestones/M0.3B.3B.1.md#evidence-matrix) requires private verification of the intended payer and seat. Use the [owner checklist](milestones/M0.3B.3B.1.md#owner-checklist) before considering isolation. Matching restricted processes and available ordinary usage do not bind a future request to included funding. Require affirmative coverage of the exact model, reasoning and tier and a hard stop before any personal or pooled credit, reload, metered usage, overage or downstream charge.
+[Stage B.1](milestones/M0.3B.3B.1.md#evidence-matrix) records the owner's confirmation of the intended account, workspace, seat category and payer for ordinary Codex. The owner and administrator must still verify the effective rights and spending controls. Use the [owner checklist](milestones/M0.3B.3B.1.md#owner-checklist) before considering isolation. Matching restricted processes and available ordinary usage do not bind a future request to included funding. Require affirmative coverage of the exact model, reasoning and tier and a hard stop before any personal or pooled credit, reload, metered usage, overage or downstream charge.
 
 Keep the existing local App Server path. [OpenAI's guidance](https://developers.openai.com/codex/app-server/) limits continued App Server authentication to local or open-source use and excludes commercial or hosted services. A [separate sign-in integration](https://developers.openai.com/siwc/quickstart) would need an eligibility, authorization and route review. Its app-specific controls cannot be assumed here.
 
