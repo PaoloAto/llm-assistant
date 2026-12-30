@@ -1,6 +1,6 @@
 # JARVIS roadmap
 
-The owner approved separate provider integration and application feature tracks. [M0.3B.3 Stage A](milestones/M0.3B.3A.md), [M1](milestones/M1.md) and [M2.H1](milestones/M2.md) are independently accepted for scope. M2-02 is closed. M0 remains incomplete. The target remains NT$0 in additional mandatory monthly subscriptions, subject to verified rights and billing. M4.0 precedes M3 so local project organization can proceed independently of native execution.
+The owner approved separate provider integration and application feature tracks. [M0.3B.3 Stage A](milestones/M0.3B.3A.md), [M1](milestones/M1.md) and [M2.H1](milestones/M2.md) are independently accepted for scope. M2-02 is closed. M0 remains incomplete. The target remains NT$0 in additional mandatory monthly subscriptions, with ordinary account usage governed by M8.P1. M4.0 precedes M3 so local project organization can proceed independently of native execution.
 
 ## Development tracks
 
@@ -57,7 +57,7 @@ The [provider strategy](PROVIDER_STRATEGY.md#account-and-subscription-portabilit
 | [M6](milestones/M6.md) | Independently accepted. Eight versioned skills, four reviewed workflows, custom definitions, favorites, offline rehearsal, explicit release and sanitized history. |
 | [M7](milestones/M7.md) | Independently accepted with M7.H1. Scoped Kanban, task dependencies, milestone gates, immutable recipe pins, owner-reported evidence, decisions and progress persist across restarts. |
 | [M7.H1](milestones/M7.H1.md) | Independently accepted at `0cbba965aa55f9c25c90cf90f7561200c2ea155d`. Validate lifecycle, proof and decisions before startup and repeat readiness checks in the write transaction. |
-| [M8.0](milestones/M8.0.md) | Track A · INDEPENDENT_OFFLINE. Feasibility complete, pending independent review. Outcome B. Google documents a headless CLI, with effective identity, funding and isolation still to verify. No Codex dependency or provider activation. |
+| [M8.0](milestones/M8.0.md) | Track A · INDEPENDENT_OFFLINE. Outcome B. Feasibility baseline for M8.A. Account identity, effective route and isolation require separate validation. |
 
 ## Future work
 
@@ -65,7 +65,7 @@ The following Google stages share the [M8.0 validation plan](milestones/M8.0.md#
 
 | Stage | Track and useful independent work | Dependencies for integration and acceptance |
 | --- | --- | --- |
-| M8.A · Offline Google adapter | A · Synthetic contract and conversation lifecycle | No launcher or provider access |
+| [M8.A · Offline Google adapter](milestones/M8.A.md) | A · Implemented synthetic contract and single-turn lifecycle, pending review | No launcher or provider access |
 | M8.B · Runtime and account observations | A · Approved read-only compatibility and identity | Supported methods only |
 | M8.C · Account-native route | A · Validate permission and usage behavior | Confirm intended route and honor provider restrictions |
 | M8.D · Isolation and lifecycle | A · Verify effective containment, cancellation and cleanup | Approved environment and process review |

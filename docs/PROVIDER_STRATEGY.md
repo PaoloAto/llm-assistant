@@ -55,7 +55,7 @@ The following assessment concerns JARVIS today. An authorization requirement say
 ## Independent provider paths
 
 1. **Codex.** Preserve App Server diagnostic pins and route continuity. Follow the [revised activation sequence](milestones/M8.P1.md#shortest-codex-path).
-2. **Gemini and Antigravity.** [M8.0](milestones/M8.0.md) identifies the official unmodified CLI. Verify identity, model eligibility, account-native route, permission and isolation. Reported Pro access proves no individual entitlement. SDK, API and Cloud routes remain separate. No raw inference proxy or credential reuse.
+2. **Gemini and Antigravity.** [M8.0](milestones/M8.0.md) identifies the official unmodified CLI. Verify identity, model eligibility, account-native route, permission and isolation. Reported Pro access proves no individual entitlement. SDK, API and Cloud routes remain separate. No raw inference proxy or credential reuse. [M8.A](milestones/M8.A.md) covers synthetic behavior only. M8.B requires separate approval for read-only observation.
 3. **Claude.** Optional M13 must independently assess official interfaces, account selection and authentication, subscription rights versus developer API billing, model access, limits, tools, permissions, conversation semantics and restrictions. Require independent contract and behavior tests.
 
 Never use hidden endpoints, replay captured authentication material or bypass provider controls. Explain the unavailable feature and offer only permitted alternatives. Recommendations must honor current entitlements and owner preferences. Switching requires a deliberate choice and revalidation.

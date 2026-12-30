@@ -2,7 +2,10 @@
   "name": "@jarvis/contracts",
   "private": true,
   "type": "module",
-  "exports": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./google": "./google.ts"
+  },
   "dependencies": {
     "zod": "^4.1.0"
   }

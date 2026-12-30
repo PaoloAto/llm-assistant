@@ -87,4 +87,4 @@ Tests need permission to create local child processes and bind loopback ports. B
 
 [M8.P1](docs/milestones/M8.P1.md) records owner acceptance of ordinary account usage, including configured credits. Unknown billing stays unknown. Provider permissions, a verified route, effective isolation and explicit authorization still gate native execution. No purchases, account changes or API fallback. See [current state](docs/CURRENT_STATE.md), [design system](docs/DESIGN_SYSTEM.md), [provider strategy](docs/PROVIDER_STRATEGY.md), [vision](docs/VISION.md) and [roadmap](docs/ROADMAP.md).
 
-[M8.0 Google feasibility](docs/milestones/M8.0.md) recommends offline testing of the official Antigravity CLI contract. Google stays planned. No Google installation, account or billing setup is needed to run JARVIS.
+[M8.A](docs/milestones/M8.A.md) tests the [Antigravity CLI contract](docs/milestones/M8.0.md) with synthetic records only. Google stays planned. No Google installation, account or billing setup is needed to run JARVIS.
