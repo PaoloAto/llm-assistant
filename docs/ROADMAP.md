@@ -21,7 +21,7 @@ Milestone numbers organize scope. Follow the dependencies of the specific behavi
 
 Treat each applicable requirement as cumulative. Offline design may precede an external decision. Never promote offline evidence into permission. Discovery cannot activate a session, and activation cannot authorize inference. A conversation grant cannot authorize repository writes or recurring actions.
 
-**Priority.** Advance [Codex activation](milestones/M8.P1.md#shortest-codex-path) as soon as route and permissions permit. No financial guarantee exercise is needed. Google and local work can proceed independently under separate approvals.
+**Priority.** Resolve [Codex workspace and route questions](milestones/M0.3B.3B.1R.md#remaining-decisions) first. In parallel, identify a compatible [Google host and runtime](milestones/M8.B.md#smallest-next-steps). Target controlled conversations before production integration and approved development workflows. Independent local features can continue under separate approval.
 
 ## Account portability across milestones
 
@@ -41,6 +41,7 @@ The [provider strategy](PROVIDER_STRATEGY.md#account-and-subscription-portabilit
 | [M0.3B.3 Stage B.1](milestones/M0.3B.3B.1.md) | Historical included-only review. M8.P1 supersedes the financial assurance requirements. |
 | [M0.3B.3 Stage B.1.H1](milestones/M0.3B.3B.1.H1.md) | Independently accepted at `d4cf64a`. Separate owner intent from verified assignment, organization permission and funding. Define portability and independent tracks. Codex remains blocked. |
 | [M8.P1](milestones/M8.P1.md) | Track A. Independently accepted account-native policy and non-operational assessment at `624e238`. |
+| [M0.3B.3 Stage B.1R](milestones/M0.3B.3B.1R.md) | Track A. Outcome B, submitted for review. Diagnostics passed. Resolve the intended workspace, rights, purpose and actual route before B.2. |
 | Proposed Stage B.2 | Verify effective isolation and cleanup after permission and route review. Separate authorization required. |
 | Proposed Stage B.3 | Verify independently protected authorization and durable accounting after B.2 review and separate approval. Unauthorized. |
 | M0.3B.3 Stage B | Blocked pending independent acceptance of prerequisites and explicit owner approval. Limit the experiment to two submissions with the approved model, workspace, spend and tool controls. Verify durable single use, restart, resumption, exact recall, terminal completion, usage and cleanup. |
@@ -65,11 +66,11 @@ The following Google stages share the [M8.0 validation plan](milestones/M8.0.md#
 
 | Stage | Track and useful independent work | Dependencies for integration and acceptance |
 | --- | --- | --- |
-| [M8.A · Offline Google adapter](milestones/M8.A.md) | A · Synthetic contract and single-turn lifecycle. Audit identified two continuation defects | No launcher or provider access |
-| [M8.A.H1 · Conversation integrity](milestones/M8.A.H1.md) | A · Consume identities on admission and block unsafe continuation. Pending independent review | In-memory only. Review before M8.B |
-| M8.B · Runtime and account observations | A · Approved read-only compatibility and identity | Supported methods only |
+| [M8.A · Offline Google adapter](milestones/M8.A.md) | A · Accepted with H1 for synthetic behavior | No launcher or provider access |
+| [M8.A.H1 · Conversation integrity](milestones/M8.A.H1.md) | A · Independently accepted at `994c5d2`. M8-A-01 and M8-A-02 closed | Bounded in-memory accounting only |
+| [M8.B · Runtime and account observations](milestones/M8.B.md) | A · Outcome C, submitted for review. CLI missing on the checked host | Separately approved setup and scoped observation needed before M8.C |
 | M8.C · Account-native route | A · Validate permission and usage behavior | Confirm intended route and honor provider restrictions |
-| M8.D · Isolation and lifecycle | A · Verify effective containment, cancellation, cleanup and durable attempt accounting before relying on restart recovery | Approved environment and process review |
+| M8.D · Isolation and lifecycle | A · Verify effective containment, cancellation, cleanup and durable attempt accounting before relying on restart recovery | Supported host and effective process review. Current Windows 10 host lacks the required terminal sandbox |
 | M8.E · Controlled real conversations | A · Explicit bounded approval | Accepted B–D evidence and verified association |
 | M8.F · Production Google integration | A · Website, scoped history and durable identity and recovery checks | Accepted live behavior and separate approval |
 | M9 · Provider-assisted development | B + A · Prepare tasks, scope project context, compare eligible providers and track handoffs, implementation, audits and evidence with M5–M7 | Require a validated adapter for each live operation. Confirm transfer and action scope. Verify progress, isolation, worktree conflicts and review outcomes before accepting coordinated work |

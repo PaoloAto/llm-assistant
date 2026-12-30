@@ -25,6 +25,8 @@ The site is usable during discovery. Startup and manual refresh share one worker
 
 ## Native readiness boundary
 
+[Codex B.1R](milestones/M0.3B.3B.1R.md) and [Google M8.B](milestones/M8.B.md) record dated observations outside application state. Neither result populates a session, seeds EvidenceScope or changes the registry. Keep executable detection, version compatibility, authentication, private scope, effective route, capabilities, entitlement, usage, policy, transfer, isolation and authorization separate. Revalidate before reuse after any account, workspace, plan, model or configuration change. Never turn a status code or matching configuration into permission for a conversation.
+
 The [B.0 investigation](milestones/M0.3B.3B.0.md) adds private comparisons inside the existing diagnostic facade and restricted two-process inspection. Workspace routing, requirements and meter identity can veto consistency. They never provide a new authority. Only categories leave the inspection. No new browser field, permission or launch method exists.
 
 For [B0-01](milestones/M0.3B.3B.0.H1.md), the facade and inspection monitor share a private representation of validated routing policy. Membership lists are order independent. The monitor compares keyed tags over exact settings and relevant origin metadata. Only the facade validates the real launch and enforces the serialized wire policy. Matching observations cannot create a capability or identify a payer.
