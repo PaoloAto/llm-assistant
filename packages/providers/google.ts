@@ -24,44 +24,58 @@ type Delta = Extract<Change, { type: 'message.delta' }>
 type Outcome =
   | { state: Stop; localCancellation: boolean }
   | { state: 'completed'; deltas: Delta[]; usage: UsageObservation[]; history: object }
-type Binding = { owner: Assessment; native: string; conversation: string }
+type Binding = { handle: object; owner: Assessment; native: string }
+
+// One pair of UUIDs per admission. Never evict an identity to make room.
+export const maxOfflineAttempts = 256
 
 // No process, IO, retry or execution capability. One new decoder per synthetic transport.
 export class OfflineGoogle {
   #scope: EvidenceScope
-  #active = false
-  // A decoder belongs to one local conversation. Resume only its latest completed turn.
-  #latest?: { handle: object; binding: Binding; turn: string; message: string }
+  #conversation?: string
+  #turns = new Set<string>()
+  #messages = new Set<string>()
+  #continuation?: 'active' | 'recovery-required' | Binding
 
   constructor(scope: EvidenceScope) {
     this.#scope = scope
   }
 
   begin(owner: Assessment, input: unknown, history?: object) {
+    const parsed = googleProfile.safeParse(input)
     if (
-      this.#active ||
+      !parsed.success ||
       !this.#scope.current(owner) ||
       owner.blockers.length ||
-      owner.evidence.provider !== 'google'
-    )
-      throw Error('BLOCKED')
-    const parsed = googleProfile.safeParse(input)
-    if (!parsed.success || parsed.data.model !== owner.evidence.model) throw Error('BLOCKED')
-    const profile = parsed.data
-    const prior = this.#latest?.binding
-    if (
-      history !== this.#latest?.handle ||
-      (prior &&
-        (!profile.capabilities.resume ||
-          this.#latest?.turn === profile.turnId ||
-          this.#latest?.message === profile.messageId ||
-          prior.conversation !== profile.conversationId ||
-          !this.#scope.sameHistory(owner, prior.owner)))
+      owner.evidence.provider !== 'google' ||
+      parsed.data.model !== owner.evidence.model
     )
       throw Error('BLOCKED')
 
+    const profile = parsed.data
+    const prior = this.#continuation
+    if (prior === 'recovery-required') throw Error('RECOVERY_REQUIRED')
+    const turn = profile.turnId.toLowerCase()
+    const message = profile.messageId.toLowerCase()
+    if (
+      prior === 'active' ||
+      history !== prior?.handle ||
+      (prior &&
+        (!profile.capabilities.resume ||
+          this.#conversation !== profile.conversationId ||
+          !this.#scope.sameHistory(owner, prior.owner))) ||
+      this.#turns.has(turn) ||
+      this.#messages.has(message)
+    )
+      throw Error('BLOCKED')
+    if (this.#turns.size >= maxOfflineAttempts) throw Error('ATTEMPT_LIMIT')
+
+    // Admission consumes both IDs and any previous handle before callbacks can run.
     const state = new Turn(profile, prior?.native)
-    this.#active = true
+    this.#conversation ??= profile.conversationId
+    this.#turns.add(turn)
+    this.#messages.add(message)
+    this.#continuation = 'active'
     let closed = false
     return Object.freeze({
       push: (chunk: Uint8Array) => {
@@ -75,21 +89,17 @@ export class OfflineGoogle {
       finish: (exit: number | null): Outcome | undefined => {
         if (closed) return
         closed = true
+        // Even a reported failure or cancellation cannot prove unchanged history.
+        this.#continuation = 'recovery-required'
         try {
           if (!this.#scope.current(owner)) state.stop('stale')
           return state.finish(exit, (native) => {
             const handle = Object.freeze({})
-            this.#latest = {
-              handle,
-              binding: { owner, native, conversation: profile.conversationId },
-              turn: profile.turnId,
-              message: profile.messageId,
-            }
+            this.#continuation = { handle, owner, native }
             return handle
           })
         } finally {
           state.clear()
-          this.#active = false
         }
       },
     })

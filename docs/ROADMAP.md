@@ -40,7 +40,7 @@ The [provider strategy](PROVIDER_STRATEGY.md#account-and-subscription-portabilit
 | [M0.3B.3 Stage B.0.H1](milestones/M0.3B.3B.0.H1.md) | Independently accepted for route continuity. Preserve vetoes. |
 | [M0.3B.3 Stage B.1](milestones/M0.3B.3B.1.md) | Historical included-only review. M8.P1 supersedes the financial assurance requirements. |
 | [M0.3B.3 Stage B.1.H1](milestones/M0.3B.3B.1.H1.md) | Independently accepted at `d4cf64a`. Separate owner intent from verified assignment, organization permission and funding. Define portability and independent tracks. Codex remains blocked. |
-| [M8.P1](milestones/M8.P1.md) | Track A. Account-native usage policy and non-operational assessment submitted for review. |
+| [M8.P1](milestones/M8.P1.md) | Track A. Independently accepted account-native policy and non-operational assessment at `624e238`. |
 | Proposed Stage B.2 | Verify effective isolation and cleanup after permission and route review. Separate authorization required. |
 | Proposed Stage B.3 | Verify independently protected authorization and durable accounting after B.2 review and separate approval. Unauthorized. |
 | M0.3B.3 Stage B | Blocked pending independent acceptance of prerequisites and explicit owner approval. Limit the experiment to two submissions with the approved model, workspace, spend and tool controls. Verify durable single use, restart, resumption, exact recall, terminal completion, usage and cleanup. |
@@ -65,12 +65,13 @@ The following Google stages share the [M8.0 validation plan](milestones/M8.0.md#
 
 | Stage | Track and useful independent work | Dependencies for integration and acceptance |
 | --- | --- | --- |
-| [M8.A · Offline Google adapter](milestones/M8.A.md) | A · Implemented synthetic contract and single-turn lifecycle, pending review | No launcher or provider access |
+| [M8.A · Offline Google adapter](milestones/M8.A.md) | A · Synthetic contract and single-turn lifecycle. Audit identified two continuation defects | No launcher or provider access |
+| [M8.A.H1 · Conversation integrity](milestones/M8.A.H1.md) | A · Consume identities on admission and block unsafe continuation. Pending independent review | In-memory only. Review before M8.B |
 | M8.B · Runtime and account observations | A · Approved read-only compatibility and identity | Supported methods only |
 | M8.C · Account-native route | A · Validate permission and usage behavior | Confirm intended route and honor provider restrictions |
-| M8.D · Isolation and lifecycle | A · Verify effective containment, cancellation and cleanup | Approved environment and process review |
+| M8.D · Isolation and lifecycle | A · Verify effective containment, cancellation, cleanup and durable attempt accounting before relying on restart recovery | Approved environment and process review |
 | M8.E · Controlled real conversations | A · Explicit bounded approval | Accepted B–D evidence and verified association |
-| M8.F · Production Google integration | A · Website and scoped history | Accepted live behavior and separate approval |
+| M8.F · Production Google integration | A · Website, scoped history and durable identity and recovery checks | Accepted live behavior and separate approval |
 | M9 · Provider-assisted development | B + A · Prepare tasks, scope project context, compare eligible providers and track handoffs, implementation, audits and evidence with M5–M7 | Require a validated adapter for each live operation. Confirm transfer and action scope. Verify progress, isolation, worktree conflicts and review outcomes before accepting coordinated work |
 | M10 · Scheduling and approved automation | B · Local schedules, time zones, missed and duplicate run handling, previews, status, limits, failures and notifications can be tested offline | Approve each activity, trigger, budget, retry policy and permission scope. Recheck at run time. Provider jobs additionally require a validated adapter and current authority |
 | M11 · Reliability and recovery | B · Local backup, restore, interrupted work, integrity, compatibility, performance and release checks can proceed independently | Never restore spent authority. Reconnection and provider recovery claims need live validation on each relevant route |
