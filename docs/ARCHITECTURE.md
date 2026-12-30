@@ -42,7 +42,8 @@ A future management page should derive its display from existing observations an
 | Conceptual display | Meaning for a future client |
 | --- | --- |
 | DISCONNECTED, AUTHENTICATED, DIAGNOSTICS_AVAILABLE | Distinguish a missing or expired session, a recognized identity and successful inspection |
-| ENTITLEMENT_UNVERIFIED, PERMISSIONS_UNVERIFIED, BILLING_UNVERIFIED | Identify each missing prerequisite separately. More than one can apply |
+| ENTITLEMENT_UNVERIFIED, PERMISSIONS_UNVERIFIED | Resolve applicable operational restrictions independently |
+| BILLING_UNVERIFIED | Show unknown financial information. Never infer a route, zero cost or approval |
 | READY_FOR_AUTHORIZED_USE | Current prerequisites established for a specific action. Still require valid action approval |
 | LIMIT_REACHED, UNSUPPORTED | Explain the applicable limit or incompatible client or operation. Offer only verified options |
 
@@ -50,7 +51,7 @@ Derive these conceptual labels from reviewed observation and execution fields. A
 
 ## Provider account boundaries
 
-These requirements govern future provider integrations. [M8.0](milestones/M8.0.md#12-proposed-independent-adapter) proposes a Google-specific decoder alongside the existing Mock stream. Require [explicit terminal evidence](milestones/M8.0.md#13-normalized-events) before native completion. Keep private native references outside browser events. No switching controls, schema or API changes have shipped.
+[M8.P1](milestones/M8.P1.md) adds a private [evidence scope](../packages/providers/readiness.ts) beside the registry. Every refresh invalidates its predecessor. The [contract](../packages/contracts/readiness.ts) has no execution grant. Browser data remains the existing read-only projection plus a statement of policy. Website switching and native persistence are future work.
 
 - **Local ownership.** The JARVIS project selector and a provider workspace are independent. Switching or signing out must preserve local projects, settings, tasks, milestones, skill editions and Obsidian-compatible knowledge. It must neither migrate those records nor attach them to a provider.
 - **Identity and history.** Each adapter must resolve the authenticated account and provider workspace through supported mechanisms. Bind native conversations and thread references to the provider, account and workspace using stable private identifiers. Check that scope on the server for listing, reading, streaming and resumption, including after restart. Hide other scopes and reject stale references. If identity cannot be established, keep native history inaccessible. Plan changes trigger revalidation without reassigning history.
@@ -120,4 +121,4 @@ After `subscribed`, read the current snapshot. Server-wide provider and conversa
 
 Apply contiguous matching deltas only. Duplicate chunks are harmless. A gap, terminal event or reconnection prompts reconciliation from committed state. Never resend a prompt on reconnect. Snapshots are coalesced and stale socket generations discarded. Controls require readiness for the current subscription key. An overlapping snapshot keeps the latest locally acknowledged settings if a save completed during the read. Subsequent fresh reads remain authoritative.
 
-The [provider strategy](PROVIDER_STRATEGY.md) describes the remaining native requirements. Any future M3 executor must independently establish permission, thread association, metering, tool policy and recovery. Neither a saved message nor the presence of an adapter is authorization.
+The [provider strategy](PROVIDER_STRATEGY.md) describes the remaining native requirements. M3 must establish permission, thread association, route, tool policy and recovery. Report available usage without requiring full billing visibility.

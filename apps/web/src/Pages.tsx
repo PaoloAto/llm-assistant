@@ -8,7 +8,7 @@ import {
   Terminal,
   type LucideIcon,
 } from 'lucide-react'
-import type { Providers as Catalog } from '@jarvis/contracts'
+import { accountPolicy, type Providers as Catalog } from '@jarvis/contracts'
 import type { Actions } from './App.tsx'
 import type { Snapshot } from './client.ts'
 import { Core, Start, Threads } from './ui.tsx'
@@ -67,7 +67,7 @@ function ProviderAccess({ items, connected }: { items: Catalog; connected: boole
         <Row icon={Terminal} name={native.name} value="Read only" tone="warn" />
         <p>
           {connected ? 'Diagnostics ' + native.observation.diagnostic : 'Stale diagnostics'}. Model
-          access and billing remain unverified.
+          access and workspace permissions remain unverified.
         </p>
         <div className="name fine">
           <LockKeyhole />
@@ -195,13 +195,13 @@ export function Providers({
         : o.compatibility === 'diagnostics'
           ? 'Read-only diagnostics'
           : 'Unverified'
-  const usage = o.ordinaryUsage === null ? null : o.ordinaryUsage ? 'Allowed' : 'Unavailable'
+  const usage = o.ordinaryUsage === null ? null : o.ordinaryUsage ? 'Available' : 'Unavailable'
   const auth = {
     chatgpt: 'ChatGPT',
     apiKey: 'API key',
     amazonBedrock: 'Amazon Bedrock',
     gcp: 'Google Cloud',
-    none: 'Signed out',
+    none: 'Sign-in required',
     unknown: 'Unknown',
   }
   return (
@@ -266,14 +266,16 @@ export function Providers({
               title="Execution safeguards"
               rows={{
                 Entitlement: 'Unverified',
+                'Account-native usage': accountPolicy.normalUsage,
                 Billing: codex.billing,
+                'Workspace restrictions': 'Unknown',
                 Authorization: 'No grant',
                 'Native readiness': codex.execution,
               }}
             />
             <p className="block">
-              Sign-in and model visibility cannot authorize a turn. Workspace coverage, cost and tool
-              isolation still need verification.
+              Normal usage may consume configured credits. Compatibility, account routing,
+              workspace permission, tool isolation and execution approval are still required.
             </p>
           </div>
         </section>

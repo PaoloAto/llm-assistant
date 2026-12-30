@@ -234,6 +234,14 @@ test('known zero, partial metadata and sign-in cannot enable execution', () => {
   assert.match(html, /Native execution blocked/)
   assert.match(html, /Billing<\/dt><dd>unverified/)
 })
+test('normal usage acceptance conveys neither free billing nor execution permission', () => {
+  const sample = structuredClone(data)
+  sample.providers[1].observation.auth = 'none'
+  const html = render({ page: 'providers', data: sample })
+  for (const text of ['Account-native usage</dt><dd>accepted', 'Billing</dt><dd>unverified',
+    'Workspace restrictions</dt><dd>Unknown', 'Sign-in required', 'No grant', 'Native execution blocked'])
+    assert.ok(html.includes(text))
+})
 test('unreviewed executable is unsupported without a guessed version or zero usage', () => {
   const sample = structuredClone(data)
   Object.assign(sample.providers[1].observation, { installed: 'detected', failure: 'unsupported' })

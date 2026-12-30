@@ -2,11 +2,33 @@ import { randomUUID } from 'node:crypto'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Store } from '@jarvis/database'
-import { Registry, unknown } from '@jarvis/providers'
+import { EvidenceScope, Registry, unknown } from '@jarvis/providers'
 import * as c from '@jarvis/contracts'
 import { Conversations } from './index.ts'
 
 const request = () => ({ requestId: randomUUID(), provider: 'mock' })
+test('provider invalidation leaves local settings and personal history intact', (t) => {
+  const db = new Store(':memory:')
+  t.after(() => db.close())
+  const saved = db.save({ theme: 'light', provider: 'mock', enterToSend: true })
+  const local = db.create(request())
+  const scope = new EvidenceScope()
+  for (const account of ['first', 'second', 'first']) {
+    const state = scope.refresh()({
+      account, provider: 'google', kind: 'personal', workspace: 'personal',
+      compatibility: 'unknown', authentication: 'connected', route: 'unknown',
+      plan: null, model: null, configuration: null, capabilities: null,
+      entitlement: 'unknown', workspacePermission: 'unknown', transfer: 'unknown',
+      usage: 'unknown', billing: 'unknown', normalUsage: 'accepted', tools: 'unknown',
+      filesystem: 'unknown', isolation: 'unverified',
+    })
+    assert.ok(state)
+    scope.invalidate()
+    assert.ok(!scope.current(state))
+    assert.deepEqual(db.settings(), saved)
+    assert.deepEqual(db.get(local.id), local)
+  }
+})
 test('readiness and execution stay separate even for authenticated metadata', async () => {
   const registry = new Registry(async () => ({
     ...unknown(),

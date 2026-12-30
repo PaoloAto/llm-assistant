@@ -2,9 +2,9 @@
 
 **[M7](milestones/M7.md) and [M7.H1](milestones/M7.H1.md) were independently accepted at `0cbba965aa55f9c25c90cf90f7561200c2ea155d`. [M6](milestones/M6.md) was independently accepted at `8ba6d655a95028c0aa21cbe08aa3d2f48ca34146`. [M5.H1](milestones/M5.H1.md) is independently accepted. [M5 Knowledge](milestones/M5.md) was accepted for functional scope. [M4.1 advanced workspaces](milestones/M4.1.md) was functionally accepted with the documented Linux audit limitation. [M4.0](milestones/M4.0.md) was independently accepted for functional scope. Native execution is blocked.** [M0.3B.3 Stage B.0.H1](milestones/M0.3B.3B.0.H1.md) and [Stage B.0](milestones/M0.3B.3B.0.md) are independently accepted for offline engineering. [M0.COMPAT.1](milestones/M0.COMPAT.1.md) and [H1](milestones/M0.COMPAT.1.H1.md) are independently accepted. COMPAT-01, M1-01, M2-01 and M2-02 are closed. [M1](milestones/M1.md), [M2.H1](milestones/M2.md) and [Stage A](milestones/M0.3B.3A.md) remain accepted for scope. M0 is incomplete.
 
-**[M8.0 Google feasibility](milestones/M8.0.md) is complete and awaits independent review.** The official Antigravity CLI is a conditional candidate. Account binding, included-only funding and effective tool isolation remain unverified. No Google client or execution path was added. The [proposed offline contract and fixtures](milestones/M8.0.md#18-proposed-m8-scope-and-acceptance) require separate approval.
+**[M8.P1](milestones/M8.P1.md) implements the revised account-native policy for offline assessment and provider status.** Ordinary subscription and configured credit use are accepted subject to authorization. The [M8.0](milestones/M8.0.md) baseline identifies a conditional Google route. Google stays planned.
 
-[Stage B.1.H1](milestones/M0.3B.3B.1.H1.md) was independently accepted at `d4cf64a067df98f6356817c563aff4a7e74dad6c`. Organization permission and funding remain unresolved. Two Codex gates are confirmed within scope and 19 remain blocking.
+[Stage B.1.H1](milestones/M0.3B.3B.1.H1.md) was independently accepted at `d4cf64a067df98f6356817c563aff4a7e74dad6c`. Its two confirmed and 19 blocking findings remain historical. Use the [revised gate map](milestones/M8.P1.md#gate-reconciliation) for current decisions.
 
 ## Usable today
 
@@ -32,6 +32,6 @@ The [B.1 evidence matrix](milestones/M0.3B.3B.1.md#evidence-matrix) separates th
 
 ## Authorization boundary
 
-Only Mock can execute. Stage B has zero live submissions. Subscription coverage, model entitlement, meter applicability, route equivalence, cost, practical isolation and trusted grant issuance still need independent verification. Readback cannot prove tool prevention. The Stage A alternative isolation and billing proposals remain unapproved.
+Only Mock can execute. Stage B has zero live submissions. Resolve actual identity, workspace, organizational purpose, provider route, entitlement, effective isolation and trusted issuance. The archived experiment remains disabled under its original checks. Unknown billing details alone do not block a future approved account-native path.
 
-Await independent review and explicit authorization for further work. The [administrator checklist](milestones/M0.3B.3B.1.H1.md#administrator-checklist) applies to Codex only. The [roadmap](ROADMAP.md#development-tracks) allows separately approved offline work and other provider feasibility reviews to proceed independently. See the [M0 matrix](milestones/M0.md), [provider policy](PROVIDER_STRATEGY.md) and [vision](VISION.md).
+Await independent review and explicit authorization for further work. Use the [Codex sequence](milestones/M8.P1.md#shortest-codex-path) and [independent tracks](ROADMAP.md#development-tracks).

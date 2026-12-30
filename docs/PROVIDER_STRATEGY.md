@@ -12,7 +12,7 @@ Use the official Codex App Server first. Preserve Codex-managed sign-in, refresh
 
 Prioritize Codex with verified eligible personal or managed access, then Antigravity and Gemini with independently verified access. Claude Code remains optional and lowest priority. Access to Claude through another provider does not confer a Claude Code subscription. Evaluate each official interface and usage policy independently. A personal subscription and the active workspace may differ.
 
-Target NT$0 in additional mandatory monthly subscriptions for JARVIS. Evaluate existing subscription fees, included allowance, free-tier usage, purchased credits, organization pools, metered charges, separate API billing, tool fees and optional paid features individually. Require a separate owner decision for a different spending policy. Never automatically purchase credits, change plans, enable usage billing, accelerate service, substitute API keys, change providers or retry a costly operation. On exhaustion pause, explain the limit, show reset information where available and suggest permitted alternatives. Resume only under explicit approved policy.
+Target NT$0 in additional mandatory monthly subscriptions for JARVIS. The owner accepts normal consumption of the selected account's allowance and credits under its existing provider preferences, when authorized. Optional financial details can remain unknown. JARVIS cannot buy credits, enable billing, change plans, bypass limits or silently select a paid API or different account. Pause on denial or exhaustion.
 
 [The read-only native adapter](milestones/M0.3B.2.md) cannot execute model turns. A configured provider, available usage and successful sign-in are separate observations. No authoritative mapping of all relevant meters or strong workspace identifier was verified for the candidate experiment.
 
@@ -22,7 +22,7 @@ JARVIS must work across supported personal and managed workspaces. No company, w
 
 Future website controls should let the owner select a provider and initiate its official sign-in, sign-out or workspace selection. If the provider requires an external client, guide the owner there and refresh the resulting identity. Leave credential handling and renewal with the provider. Rediscover model options, subscription capabilities, usage limits and effective permissions after changes, expiry and reconnect. Do not hardcode limits. Display the active account and workspace safely, distinguish observed capabilities from verified rights and block execution on missing evidence.
 
-A change of account, workspace, seat, plan, permission, route or funding terms invalidates prior execution authority. Require fresh entitlement, allowance, billing and permission checks and a new authorization. Never switch automatically to personal access, another provider or a paid API. Keep local records available offline. Protect company material across account changes using the [provider boundaries](ARCHITECTURE.md#provider-account-boundaries).
+Account, workspace, seat, plan, model, permission, route, configuration or billing-context changes invalidate prior execution authority. Reassess restrictions and current observations, then require fresh authorization. Preserve [local ownership and scoped history](ARCHITECTURE.md#provider-account-boundaries).
 
 Codex, Gemini through Antigravity and Claude each need an independent adapter and separate authentication, capability, metering and authorization evidence. No subscription, credit balance or permission transfers between adapters. These are future acceptance requirements. B.1 introduces no switching or execution controls.
 
@@ -54,15 +54,15 @@ The following assessment concerns JARVIS today. An authorization requirement say
 
 ## Independent provider paths
 
-1. **Codex.** Retain official App Server diagnostics, version pins, refresh invalidation and route continuity checks. Resolve the [current gates](milestones/M0.3B.3B.1.md#evidence-matrix), isolation and trusted authorization before seeking approval for a controlled live test. Production requires successful live validation and a separate decision.
-2. **Gemini and Antigravity.** [M8.0](milestones/M8.0.md) recommends evaluating an unmodified Antigravity CLI as a single-user agent interface. No raw model proxy or credential reuse outside the runtime. Verify identity, native history isolation, exact model rights, [included-only funding](milestones/M8.0.md#7-subscription-and-billing-matrix) and effective tool restrictions separately. The reported Google AI Pro plan establishes no personal entitlement. Treat the SDK, Developer API and Cloud routes as independent decisions. No automatic substitution. Keep reviewed transfer manual until live behavior is independently accepted.
+1. **Codex.** Preserve App Server diagnostic pins and route continuity. Follow the [revised activation sequence](milestones/M8.P1.md#shortest-codex-path).
+2. **Gemini and Antigravity.** [M8.0](milestones/M8.0.md) identifies the official unmodified CLI. Verify identity, model eligibility, account-native route, permission and isolation. Reported Pro access proves no individual entitlement. SDK, API and Cloud routes remain separate. No raw inference proxy or credential reuse.
 3. **Claude.** Optional M13 must independently assess official interfaces, account selection and authentication, subscription rights versus developer API billing, model access, limits, tools, permissions, conversation semantics and restrictions. Require independent contract and behavior tests.
 
 Never use hidden endpoints, replay captured authentication material or bypass provider controls. Explain the unavailable feature and offer only permitted alternatives. Recommendations must honor current entitlements and owner preferences. Switching requires a deliberate choice and revalidation.
 
 ## Current billing decision
 
-[B.1.H1](milestones/M0.3B.3B.1.H1.md) retains the included-only experiment policy. The owner reported the intended account, workspace, payer and seat category. Assignment, local Codex rights, private App Server rights and permission to use a company-funded seat for personal development need separate confirmation. Project data requires its own disclosure decision. Even permission to spend credits cannot satisfy this experiment's policy. Require verified model, effort and tier coverage and a hard stop before any credit use, reload, additional usage, overage, API or downstream charge.
+[M8.P1](milestones/M8.P1.md) supersedes the included-only proposal in [B.1.H1](milestones/M0.3B.3B.1.H1.md). Details of credits and overages are informational. Workspace, purpose and disclosure restrictions remain binding. The old experiment cannot issue authority.
 
 Keep the existing local App Server path. [OpenAI's guidance](https://developers.openai.com/codex/app-server/) limits continued App Server authentication to local or open-source use and excludes commercial or hosted services. A [separate sign-in integration](https://developers.openai.com/siwc/quickstart) would need an eligibility, authorization and route review. Its app-specific controls cannot be assumed here.
 
@@ -92,11 +92,7 @@ Account and routing probes use the same layer-aware classifier. STANDARD_OPENAI 
 
 ## Private verification before any live test
 
-Use the [single administrator checklist](milestones/M0.3B.3B.1.H1.md#administrator-checklist) and [evidence matrix](milestones/M0.3B.3B.1.md#evidence-matrix). Preserve prior answers with their dates and scope. Reopen only affected questions when new evidence or circumstances warrant it. Check route constraints privately, including any intermediary, profile, endpoint and launch overrides. Matching labels alone cannot establish equivalence.
-
-Keep the [Stage B procedure](milestones/M0.3B.3A.md#future-stage-b-procedure) conditional on independently verified billing, isolation and trusted issuance. The proposed tier remains explicitly default for each turn. A local timeout cannot guarantee remote termination or a cost cap. Neither diagnostic output nor rehearsal can issue a live grant.
-
-The restricted launch is inspected with `pnpm probe:activation`. It retains the existing Codex home and authentication. Individual configuration fields are reported separately from enforcement. The original meter requirement remains in force. An alternative based on independent evidence of a hard denial of additional spending is documented for review only.
+Apply the [gate reconciliation](milestones/M8.P1.md#gate-reconciliation) to the historical administrator checklist. Preserve dated evidence. Verify the effective route, including intermediaries and overrides. Readback cannot establish isolation. A local timeout cannot establish remote cancellation.
 
 ## M1 application boundary
 

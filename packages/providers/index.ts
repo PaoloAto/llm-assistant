@@ -1,4 +1,5 @@
 import { Worker } from 'node:worker_threads'
+export { EvidenceScope } from './readiness.ts'
 import { setTimeout as delay } from 'node:timers/promises'
 import { providers, observation, Problem, type Observation } from '@jarvis/contracts'
 
