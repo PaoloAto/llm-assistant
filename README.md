@@ -89,4 +89,6 @@ Tests need permission to create local child processes and bind loopback ports. B
 
 [M8.A](docs/milestones/M8.A.md) tests the [Antigravity CLI contract](docs/milestones/M8.0.md) with synthetic records only. [M8.A.H1](docs/milestones/M8.A.H1.md) rejects reused IDs and stops continuation after an unsettled attempt. Google stays planned. No Google installation, account or billing setup is needed to run JARVIS.
 
-[Codex B.1R](docs/milestones/M0.3B.3B.1R.md) verified read-only diagnostics on 0.180.0. Workspace and purpose permissions remain open. [Google M8.B](docs/milestones/M8.B.md) found no installed Antigravity CLI on the checked Windows host. Only Mock can run conversations.
+Independent review accepted [B.1R](docs/milestones/M0.3B.3B.1R.md) and [M8.B](docs/milestones/M8.B.md) on 2027-01-02 with limitations. The Codex reads were for a managed workspace. In [B.1R.P](docs/milestones/M0.3B.3B.1R.P.md), the owner confirmed personal CLI selection and deferred provider reads. Only the local 0.180.0 diagnostic pin was verified. [M8.B.1](docs/milestones/M8.B.1.md) found no Google CLI on Windows 10. Installation is deferred and Google's terminal sandbox is unavailable here. **Only Mock runs conversations.**
+
+Keep JARVIS stopped during account changes. Startup and refresh can contact Codex. Use official provider controls privately. Never move workplace history or project content into a personal account. No sign-in or provider installation is needed for local work.

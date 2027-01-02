@@ -21,7 +21,7 @@ Milestone numbers organize scope. Follow the dependencies of the specific behavi
 
 Treat each applicable requirement as cumulative. Offline design may precede an external decision. Never promote offline evidence into permission. Discovery cannot activate a session, and activation cannot authorize inference. A conversation grant cannot authorize repository writes or recurring actions.
 
-**Priority.** Resolve [Codex workspace and route questions](milestones/M0.3B.3B.1R.md#remaining-decisions) first. In parallel, identify a compatible [Google host and runtime](milestones/M8.B.md#smallest-next-steps). Target controlled conversations before production integration and approved development workflows. Independent local features can continue under separate approval.
+**Priority.** [Personal Codex readiness](milestones/M0.3B.3B.1R.P.md) comes first. Continue [Google preparation on Windows 10](milestones/M8.B.1.md) independently. Both records await review. The owner deferred provider reads and Google installation. Only Mock can execute. Track B may separately investigate [JOINT-AUD-01 through JOINT-AUD-03](milestones/M0.3B.3B.1R.P.md#reliability-backlog) without changing safety thresholds or trust checks.
 
 ## Account portability across milestones
 
@@ -41,7 +41,8 @@ The [provider strategy](PROVIDER_STRATEGY.md#account-and-subscription-portabilit
 | [M0.3B.3 Stage B.1](milestones/M0.3B.3B.1.md) | Historical included-only review. M8.P1 supersedes the financial assurance requirements. |
 | [M0.3B.3 Stage B.1.H1](milestones/M0.3B.3B.1.H1.md) | Independently accepted at `d4cf64a`. Separate owner intent from verified assignment, organization permission and funding. Define portability and independent tracks. Codex remains blocked. |
 | [M8.P1](milestones/M8.P1.md) | Track A. Independently accepted account-native policy and non-operational assessment at `624e238`. |
-| [M0.3B.3 Stage B.1R](milestones/M0.3B.3B.1R.md) | Track A. Outcome B, submitted for review. Diagnostics passed. Resolve the intended workspace, rights, purpose and actual route before B.2. |
+| [M0.3B.3 Stage B.1R](milestones/M0.3B.3B.1R.md) | Track A. Outcome B accepted on 2027-01-02 at `8eba814`. Managed diagnostics only. No permission transfers. |
+| [M0.3B.3 Stage B.1R.P](milestones/M0.3B.3B.1R.P.md) | Track A. Owner confirmed personal CLI selection. Diagnostic pin verified. Await separate read approval and establish personal identity, route, permission and usage before B.2. |
 | Proposed Stage B.2 | Verify effective isolation and cleanup after permission and route review. Separate authorization required. |
 | Proposed Stage B.3 | Verify independently protected authorization and durable accounting after B.2 review and separate approval. Unauthorized. |
 | M0.3B.3 Stage B | Blocked pending independent acceptance of prerequisites and explicit owner approval. Limit the experiment to two submissions with the approved model, workspace, spend and tool controls. Verify durable single use, restart, resumption, exact recall, terminal completion, usage and cleanup. |
@@ -68,7 +69,8 @@ The following Google stages share the [M8.0 validation plan](milestones/M8.0.md#
 | --- | --- | --- |
 | [M8.A · Offline Google adapter](milestones/M8.A.md) | A · Accepted with H1 for synthetic behavior | No launcher or provider access |
 | [M8.A.H1 · Conversation integrity](milestones/M8.A.H1.md) | A · Independently accepted at `994c5d2`. M8-A-01 and M8-A-02 closed | Bounded in-memory accounting only |
-| [M8.B · Runtime and account observations](milestones/M8.B.md) | A · Outcome C, submitted for review. CLI missing on the checked host | Separately approved setup and scoped observation needed before M8.C |
+| [M8.B · Runtime and account observations](milestones/M8.B.md) | A · Outcome C accepted on 2027-01-02 at `8eba814`. No CLI detected | No account evidence |
+| [M8.B.1 · Windows 10 runtime readiness](milestones/M8.B.1.md) | A · Keep current host for preparation. Official CLI available for Windows. Installation deferred | Verify an approved artifact, interface and status semantics before separately authorized account checks. No supported terminal sandbox here |
 | M8.C · Account-native route | A · Validate permission and usage behavior | Confirm intended route and honor provider restrictions |
 | M8.D · Isolation and lifecycle | A · Verify effective containment, cancellation, cleanup and durable attempt accounting before relying on restart recovery | Supported host and effective process review. Current Windows 10 host lacks the required terminal sandbox |
 | M8.E · Controlled real conversations | A · Explicit bounded approval | Accepted B–D evidence and verified association |

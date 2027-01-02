@@ -6,7 +6,9 @@
 
 **[M8.A](milestones/M8.A.md) with [M8.A.H1](milestones/M8.A.H1.md) is independently accepted at `994c5d2119e9a4a8b993992295c45223f8f41ae7`.** M8-A-01 and M8-A-02 are closed. The 256-attempt synthetic ledger is in memory only. Durable accounting and native recovery remain future work.
 
-**2026-12-30 · Connection readiness submitted for independent review.** [Codex B.1R](milestones/M0.3B.3B.1R.md) reached outcome B. All five approved read-only commands passed on the pinned 0.180.0 build. A managed ChatGPT selection was observed. Exact workspace binding, effective assignment and permission for private personal development remain unverified. [Google M8.B](milestones/M8.B.md) reached outcome C. Neither CLI nor desktop app was detected on this host. No Google account observation was possible. Windows 10 also fails the documented terminal sandbox requirement.
+**2027-01-02 · Independently accepted with documented limitations.** Candidate `8eba814f1d8b56fae139e005194b78adad674dfb` had no acceptance-blocking defects or required H1. The 2026-12-30 [Codex B.1R outcome B](milestones/M0.3B.3B.1R.md) covers five successful managed-context reads with unresolved binding and rights. [Google M8.B outcome C](milestones/M8.B.md) covers a missing runtime and unavailable terminal sandbox. See the [independent audit backlog](milestones/M0.3B.3B.1R.P.md#reliability-backlog).
+
+**2027-01-03 · Pending independent review.** [B.1R.P](milestones/M0.3B.3B.1R.P.md) confirms a local diagnostic pin match for Codex 0.180.0. The owner confirmed personal CLI selection privately and deferred the five provider reads. Account association, route and entitlement remain unverified by JARVIS. [M8.B.1](milestones/M8.B.1.md) retains Windows 10 for Google preparation. No CLI detected. The public x64 manifest offered 1.6.7. The owner deferred installation. No Google account or containment evidence.
 
 [Stage B.1.H1](milestones/M0.3B.3B.1.H1.md) was independently accepted at `d4cf64a067df98f6356817c563aff4a7e74dad6c`. Its two confirmed and 19 blocking findings remain historical. Use the [revised gate map](milestones/M8.P1.md#gate-reconciliation) for current decisions.
 
@@ -38,4 +40,4 @@ The [B.1 evidence matrix](milestones/M0.3B.3B.1.md#evidence-matrix) separates th
 
 Only Mock can execute. Stage B has zero live submissions. Resolve actual identity, workspace, organizational purpose, provider route, entitlement, effective isolation and trusted issuance. The archived experiment remains disabled under its original checks. Unknown billing details alone do not block a future approved account-native path.
 
-Await independent review and separate approval. Resolve the [Codex decisions](milestones/M0.3B.3B.1R.md#remaining-decisions) before B.2. Choose a compatible host and obtain separate approval for any [Google installation and recheck](milestones/M8.B.md#smallest-next-steps). Keep the [local track](ROADMAP.md#development-tracks) independent.
+Await independent review. No further account action requested. A later owner decision may allow the [five personal reads](milestones/M0.3B.3B.1R.P.md#observation-record) or separately reopen [CLI installation](milestones/M8.B.1.md#installation-decision). Hold B.2 and all later operational stages. Windows 10 lacks the required Google terminal sandbox. Keep the [local track](ROADMAP.md#development-tracks) independent.
